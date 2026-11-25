@@ -1,0 +1,35 @@
+# CI for the CITECH LMS frontend: runs the checks on every push and pull request.
+#
+# Deployment is intentionally NOT configured. The MRCGP LMS deployed to its own
+# VPS from this workflow; the CITECH LMS needs its own server, database and
+# secrets. Add build/deploy jobs here once that infrastructure exists, and make
+# sure they never point at the MRCGP server or database.
+
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:5000/api
+      NEXT_PUBLIC_APP_NAME: "CITECH LMS"
+      NEXT_PUBLIC_APP_SUBTITLE: "CITECH Academy"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
