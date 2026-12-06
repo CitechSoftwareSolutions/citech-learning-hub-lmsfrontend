@@ -9,6 +9,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
 import { SignOutConfirmationModal } from "@/components/ui/SignOutConfirmationModal";
 
+import { withBasePath } from "@/lib/basePath";
 const NAV = [
   { href: "/instructor/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/instructor/batches", label: "My Batches", icon: Layers },
@@ -98,7 +99,7 @@ function InstructorHeader({ menuOpen, onToggleMenu }: { menuOpen: boolean; onTog
       </button>
       <Link href="/instructor/dashboard" className="flex items-center gap-2.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="" className="h-9 w-9 object-contain" />
+        <img src={withBasePath("/logo.png")} alt="" className="h-9 w-9 object-contain" />
         <span className="leading-tight">
           <span className="block text-sm font-bold text-slate-900 dark:text-white">CITECH LMS</span>
           <span className="block text-[11px] font-semibold uppercase tracking-wider text-brand-600">Lecturer Portal</span>

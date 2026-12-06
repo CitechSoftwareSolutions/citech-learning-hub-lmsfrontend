@@ -6,6 +6,7 @@ import { Loader2, Minus, Plus, X } from "lucide-react";
 import { API_ORIGIN, getAuthToken } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
 
+import { withBasePath } from "@/lib/basePath";
 interface Props {
   /** API path of the file, e.g. /api/students/materials/12/view */
   viewPath: string;
@@ -103,7 +104,7 @@ export function ProtectedMaterialViewer({ viewPath, title, kind, onClose }: Prop
           setPageCount(1);
         } else {
           const pdfjs = await import("pdfjs-dist");
-          pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+          pdfjs.GlobalWorkerOptions.workerSrc = withBasePath("/pdf.worker.min.mjs");
           const doc = await pdfjs.getDocument({ data: bytes }).promise;
           if (cancelled) return;
           setPageCount(doc.numPages);

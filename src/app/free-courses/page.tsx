@@ -11,6 +11,7 @@ import { LearningLoader } from "@/components/common/LearningLoader";
 import { CopyButton } from "@/components/common/CopyButton";
 import { FreeCoursesChrome, formatSessionTime } from "@/components/public/FreeCoursesChrome";
 
+import { lmsOrigin } from "@/lib/basePath";
 /**
  * Public page listing every active free course. Reachable without logging in,
  * and the one link shared for all free courses.
@@ -66,7 +67,7 @@ export default function FreeCoursesPage() {
           </p>
         </div>
         <CopyButton
-          text={() => `${window.location.origin}/free-courses`}
+          text={() => `${lmsOrigin()}/free-courses`}
           label="Copy page link"
           className="self-start sm:self-auto"
         />

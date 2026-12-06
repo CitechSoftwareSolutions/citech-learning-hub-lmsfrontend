@@ -16,6 +16,7 @@ import {
   isSessionLive,
 } from "@/components/public/FreeCoursesChrome";
 
+import { lmsOrigin } from "@/lib/basePath";
 /** The class can be joined from 30 minutes before the start until 30 minutes after the end */
 function canJoinNow(session: { scheduledStartAt: string; scheduledEndAt: string }, now = Date.now()) {
   return (
@@ -231,7 +232,7 @@ export default function FreeCourseDetailPage({ params }: { params: Promise<{ id:
           <div className="bg-white rounded-2xl border border-slate-200/90 p-5 flex flex-col gap-2">
             <h2 className="text-sm font-bold text-slate-900 m-0">Share with others</h2>
             <p className="text-xs text-slate-600 m-0">This link lists all of our free courses.</p>
-            <CopyButton text={() => `${window.location.origin}/free-courses`} label="Copy link" className="self-start" />
+            <CopyButton text={() => `${lmsOrigin()}/free-courses`} label="Copy link" className="self-start" />
           </div>
         </aside>
       </div>

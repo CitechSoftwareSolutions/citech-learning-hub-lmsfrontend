@@ -4,6 +4,7 @@
 
 import { authStorage, refreshAccessToken } from "@/lib/auth-api";
 
+import { withBasePath } from "@/lib/basePath";
 const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 const cleanBase = RAW_API_URL.replace(/\/$/, "");
 const API_HOST = cleanBase.endsWith("/api") ? cleanBase.slice(0, -4) : cleanBase;
@@ -91,7 +92,7 @@ export async function apiRequest<T>(
       } else {
         authStorage.clearAuth();
         if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
-          window.location.href = "/login?reason=session_expired";
+          window.location.href = withBasePath("/login?reason=session_expired");
         }
       }
     }

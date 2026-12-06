@@ -1,4 +1,5 @@
 import { authFetch } from "./auth-api";
+import { withBasePath } from "@/lib/basePath";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -137,7 +138,7 @@ export async function getCourses(): Promise<Course[]> {
       if (res.status === 401) {
         authStorage.clearAuth();
         if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
-          window.location.href = "/login?reason=session_expired";
+          window.location.href = withBasePath("/login?reason=session_expired");
         }
       }
       throw new ApiError(json.message || "Failed to fetch courses", json.errors);

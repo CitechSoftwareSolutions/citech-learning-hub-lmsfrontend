@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/basePath";
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -397,7 +398,7 @@ export async function refreshAccessToken(roleOverride?: string | null): Promise<
         if (json.message && json.message.toLowerCase().includes("another browser")) {
           authStorage.clearAuth(roleOverride);
           if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
-            window.location.href = "/login?reason=concurrent_browser";
+            window.location.href = withBasePath("/login?reason=concurrent_browser");
           }
         }
         return null;
@@ -465,7 +466,7 @@ export async function authFetch(url: string, options: RequestInit = {}, roleOver
     } else {
       authStorage.clearAuth(roleOverride);
       if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
-        window.location.href = "/login?reason=session_expired";
+        window.location.href = withBasePath("/login?reason=session_expired");
       }
     }
   }

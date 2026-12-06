@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
+import { withBasePath } from "@/lib/basePath";
 interface PasswordCondition {
   id: string;
   label: string;
@@ -639,7 +640,7 @@ function LoginSkeleton() {
         <div className="flex flex-col items-center justify-center mb-4">
           <div className="w-20 h-20 relative flex items-center justify-center">
             <img
-              src="/logo.png"
+              src={withBasePath("/logo.png")}
               alt="CITECH Academy"
               className="w-full h-full object-contain"
             />

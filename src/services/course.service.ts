@@ -21,6 +21,7 @@ import {
 } from "../types/course.types";
 import { apiRequest } from "./api";
 
+import { lmsOrigin } from "@/lib/basePath";
 /**
  * Fetch list of courses with optional backend query filters
  * Calls GET /api/courses
@@ -417,7 +418,7 @@ export async function removeCourseCover(courseId: number): Promise<{ courseId: n
 
 /** The origin this frontend is served from, so shared links point back here */
 function currentOrigin(): string | undefined {
-  return typeof window !== "undefined" ? window.location.origin : undefined;
+  return typeof window !== "undefined" ? lmsOrigin() : undefined;
 }
 
 /**

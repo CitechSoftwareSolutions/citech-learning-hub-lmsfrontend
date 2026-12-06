@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { resetPasswordApi } from "@/lib/auth-api";
 
+import { withBasePath } from "@/lib/basePath";
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -291,7 +292,7 @@ function ResetPasswordSkeleton() {
         <div className="flex flex-col items-center justify-center mb-4">
           <div className="w-20 h-20 relative flex items-center justify-center">
             <img
-              src="/logo.png"
+              src={withBasePath("/logo.png")}
               alt="CITECH Academy"
               className="w-full h-full object-contain"
             />
