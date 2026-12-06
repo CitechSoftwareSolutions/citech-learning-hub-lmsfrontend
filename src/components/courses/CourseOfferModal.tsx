@@ -17,6 +17,7 @@ import {
   offerableOptions,
   optionLabel,
   timeUntil,
+  toDateTimeLocal,
   validateOffer,
 } from "./courseOffer";
 import {
@@ -46,9 +47,11 @@ const formatWhen = (iso: string) =>
  * Manage a course's limited-time offer from the Courses tab.
  *
  * At most one offer is running or scheduled at a time. A scheduled offer can be edited or deleted;
- * a running one can only be renamed, extended / shortened, or ended now (students may already have
- * registered at its prices). Ended offers are listed as history.
+ * a running one can be renamed, extended / shortened, re-priced (for new registrations) or ended now.
+ * Ended offers are listed as history.
  */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify }: CourseOfferModalProps) {
   const [offers, setOffers] = useState<CourseOffer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -62,7 +65,7 @@ export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify 
 
   const options = offerableOptions(course?.deliveryOptions ?? []);
   const currency = course?.currencyCode || "GBP";
-  const current = offers.find((o) => o.status === "RUNNING" || o.status === "SCHEDULED") ?? null;
+  const current = offers.find((o) => o.status === "RUNNING" || o.status === "SCHEDULED" || o.status === "FULL") ?? null;
   const history = offers.filter((o) => o.status === "ENDED");
   const isRunningEdit = mode === "edit" && current?.status === "RUNNING";
 
@@ -101,6 +104,21 @@ export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify 
     setMode("create");
   }
 
+  /** Run an earlier offer again: same type, seats, payment rule and prices, new dates */
+  function startReuse(offer: CourseOffer) {
+    const length = Math.max(DAY_MS, new Date(offer.endsAt).getTime() - new Date(offer.startsAt).getTime());
+    const base = offerStateFromOffer(offer, options);
+    setForm({
+      ...base,
+      startMode: "NOW",
+      startsAt: toDateTimeLocal(new Date(Date.now() + DAY_MS)),
+      endsAt: toDateTimeLocal(new Date(Date.now() + length)),
+    });
+    setErrors({});
+    setApiError(null);
+    setMode("create");
+  }
+
   function startEdit() {
     if (!current) return;
     setForm(offerStateFromOffer(current, options));
@@ -133,6 +151,10 @@ export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify 
         await updateCourseOffer(course.courseId, current.offerId, {
           label: form.label.trim() || null,
           endsAt: fromDateTimeLocal(form.endsAt) as string,
+          prices: buildOfferInput(form, options).prices,
+          offerType: form.offerType,
+          seatLimit: form.offerType === "SEAT_LIMITED" ? Number(form.seatLimit) : null,
+          fullPaymentOnly: form.fullPaymentOnly,
         });
         await afterChange("The running offer was updated.", "Offer Updated");
       } else if (current) {
@@ -195,8 +217,8 @@ export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify 
             <>
               {isRunningEdit && (
                 <div className="p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
-                  This offer is running, so its prices are fixed: students may already have registered at them. You
-                  can rename it or move its end date. To change prices, end it and create a new offer.
+                  This offer is running, so its start date is fixed. You can rename it, move its end date or change its
+                  prices. Students who already registered keep the price they got; new prices apply to new registrations.
                 </div>
               )}
               <CourseOfferEditor
@@ -235,7 +257,14 @@ export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify 
                     <span className="text-sm font-bold text-slate-900 dark:text-white">
                       {current.label || "Limited-time offer"}
                     </span>
-                    {current.status === "RUNNING" ? (
+                    <Badge variant="neutral" size="sm">
+                      {current.offerType === "SEAT_LIMITED" ? `Seat limited · ${current.seatsTaken}/${current.seatLimit} taken` : "Early bird"}
+                    </Badge>
+                    {current.status === "FULL" ? (
+                      <Badge variant="warning" size="sm">
+                        All seats taken
+                      </Badge>
+                    ) : current.status === "RUNNING" ? (
                       <Badge variant="danger" size="sm" dot>
                         Running · ends in {timeUntil(current.endsAt)}
                       </Badge>
@@ -254,6 +283,7 @@ export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify 
                       <Users className="w-3.5 h-3.5" />
                       {current.enrollmentCount} registered at offer price
                     </span>
+                    <span>{current.fullPaymentOnly ? "Full payment only" : "Also for installment plans"}</span>
                   </div>
 
                   <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -301,10 +331,10 @@ export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify 
                       leftIcon={<XCircle className="w-3.5 h-3.5" />}
                       onClick={() => setConfirm("end")}
                     >
-                      {current.status === "RUNNING" ? "End Now" : "Cancel Offer"}
+                      {current.status === "SCHEDULED" ? "Cancel Offer" : "End Now"}
                     </Button>
                     <Button size="sm" onClick={startEdit}>
-                      {current.status === "RUNNING" ? "Extend / Rename" : "Edit Offer"}
+                      Edit Offer
                     </Button>
                   </div>
                 </div>
@@ -313,8 +343,8 @@ export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify 
                   <Tag className="w-6 h-6 text-slate-300" />
                   <span className="text-sm font-bold text-slate-800 dark:text-white">No offer running</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
-                    Add an offer to lower this course&apos;s prices until a deadline. It is highlighted on the
-                    MedInstitute website while it runs.
+                    Add an early-bird or seat-limited offer to lower this course&apos;s prices. It is highlighted on
+                    the CITECH website while it runs. You can also reuse a past offer below.
                   </span>
                   <Button
                     size="sm"
@@ -341,12 +371,27 @@ export function CourseOfferModal({ isOpen, course, onClose, onChanged, onNotify 
                       key={o.offerId}
                       className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-[11px] text-slate-600 dark:text-slate-300"
                     >
-                      <span className="font-semibold">{o.label || "Limited-time offer"}</span>
+                      <span className="font-semibold">
+                        {o.label || "Limited-time offer"}
+                        <span className="ml-1.5 font-normal text-slate-400">
+                          {o.offerType === "SEAT_LIMITED" ? `${o.seatLimit} seats` : "early bird"}
+                        </span>
+                      </span>
                       <span>
                         {formatWhen(o.startsAt)} → {formatWhen(o.cancelledAt ?? o.endsAt)}
                         {o.cancelledAt && " (ended early)"}
                       </span>
                       <span>{o.enrollmentCount} registered</span>
+                      {!current && (
+                        <button
+                          type="button"
+                          onClick={() => startReuse(o)}
+                          disabled={options.length === 0}
+                          className="font-semibold text-brand-700 hover:underline disabled:opacity-50 dark:text-brand-300"
+                        >
+                          Reuse
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>

@@ -227,7 +227,7 @@ export const authStorage = {
 /**
  * Real-time check via BroadcastChannel to query if a role is already open in another tab
  */
-export function checkActiveRoleInBrowser(targetRole: "ADMIN" | "STUDENT"): Promise<boolean> {
+export function checkActiveRoleInBrowser(targetRole: "ADMIN" | "STUDENT" | "INSTRUCTOR"): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
       resolve(false);

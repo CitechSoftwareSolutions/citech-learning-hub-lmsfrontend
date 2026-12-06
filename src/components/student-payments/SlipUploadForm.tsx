@@ -185,7 +185,7 @@ export function SlipUploadForm({
           rows={2}
           disabled={busy}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="e.g. Paid at Commercial Bank on 20 Sep, reference 88213"
+          placeholder="e.g. Paid on 20 Sep, reference 88213"
           className="w-full text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 disabled:bg-slate-50 dark:disabled:bg-slate-800 transition-colors"
         />
         <div className="text-[11px] text-slate-400 dark:text-slate-500 text-right tabular-nums">

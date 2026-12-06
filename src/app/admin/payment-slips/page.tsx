@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { RegistrationSlipsPanel } from "@/components/payment-slips/RegistrationSlipsPanel";
 import { SlipsToolbar } from "@/components/payment-slips/SlipsToolbar";
 import { SlipsTable, SlipCardsMobile } from "@/components/payment-slips/SlipsTable";
 import { SlipReviewDrawer } from "@/components/payment-slips/SlipReviewDrawer";
@@ -43,7 +45,7 @@ function describeError(err: unknown): string {
   return "Unable to load bank slips. Please verify the backend is available.";
 }
 
-export default function AdminPaymentSlipsPage() {
+function StudentPaymentSlips() {
   const symbol = useCurrencySymbol();
 
   // ── Filters ─────────────────────────────────────────────────────────
@@ -283,6 +285,48 @@ export default function AdminPaymentSlipsPage() {
       )}
 
       <SlipReviewDrawer slip={selected} symbol={symbol} onClose={() => setSelected(null)} onReviewed={handleReviewed} />
+    </div>
+  );
+}
+
+/**
+ * Bank slips to review. Students' slips for their installments and fees, and slips sent with
+ * website course registrations and workshop bookings (people who may not have a login yet).
+ */
+export default function AdminPaymentSlipsPage() {
+  return (
+    <Suspense fallback={null}>
+      <SlipsTabs />
+    </Suspense>
+  );
+}
+
+function SlipsTabs() {
+  const router = useRouter();
+  const tab = useSearchParams().get("tab") === "registrations" ? "registrations" : "students";
+  const go = (next: string) => router.replace(next === "registrations" ? "/admin/payment-slips?tab=registrations" : "/admin/payment-slips");
+  return (
+    <div className="space-y-5">
+      <div className="flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1 text-sm dark:border-slate-800 dark:bg-slate-900">
+        {(
+          [
+            ["students", "Student payments"],
+            ["registrations", "Registrations & workshops"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => go(key)}
+            className={`rounded-lg px-4 py-1.5 font-semibold transition-colors ${
+              tab === key ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "registrations" ? <RegistrationSlipsPanel /> : <StudentPaymentSlips />}
     </div>
   );
 }

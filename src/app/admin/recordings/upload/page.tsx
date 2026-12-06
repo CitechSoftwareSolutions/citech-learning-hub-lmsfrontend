@@ -44,7 +44,7 @@ export default function AddRecordingPage() {
         </Link>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Add Recording</h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Add a lecture recording from Vimeo and choose the course, batch and module it belongs to.
+          Upload a class video (encrypted, cannot be downloaded) or add a Vimeo / YouTube link, and choose where it belongs.
         </p>
       </div>
 
@@ -54,6 +54,10 @@ export default function AddRecordingPage() {
         submitError={submitError}
         onSubmit={handleSubmit}
         onCancel={() => router.push('/admin/recordings')}
+        onUploaded={() => {
+          setToasts([{ id: String(Date.now()), type: 'success', title: 'Recording Ready', message: 'The video was uploaded and secured for streaming.' }]);
+          setTimeout(() => router.push('/admin/recordings'), 1200);
+        }}
       />
     </div>
   );

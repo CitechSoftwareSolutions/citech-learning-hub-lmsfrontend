@@ -19,13 +19,27 @@ import { useSessionSync } from "@/hooks/useSessionSync";
 
 interface AuthContextType {
   user: UserSession | null;
-  role: "ADMIN" | "STUDENT" | null;
+  role: "ADMIN" | "STUDENT" | "INSTRUCTOR" | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginPayload) => Promise<UserSession>;
   firstTimeLogin: (payload: { email: string; currentPassword: string; newPassword: string }) => Promise<UserSession>;
   logout: () => Promise<void>;
   updateUser: (updatedFields: Partial<UserSession>) => void;
+}
+
+/** Each role's own area of the app */
+export function homeAreaFor(role: string): string {
+  if (role === "ADMIN") return "/admin/";
+  if (role === "INSTRUCTOR") return "/instructor/";
+  return "/student/";
+}
+
+/** Where each role lands after signing in */
+export function landingPageFor(role: string): string {
+  if (role === "ADMIN") return "/admin/dashboard";
+  if (role === "INSTRUCTOR") return "/instructor/dashboard";
+  return "/student/dashboard";
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -38,8 +52,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
 
   // Keep a ref of the current role for reliable background timers and checks
-  const roleRef = useRef<"ADMIN" | "STUDENT" | null>(null);
-  roleRef.current = (user?.role as "ADMIN" | "STUDENT") || null;
+  const roleRef = useRef<"ADMIN" | "STUDENT" | "INSTRUCTOR" | null>(null);
+  roleRef.current = (user?.role as "ADMIN" | "STUDENT" | "INSTRUCTOR") || null;
 
   // Safe handler for automatic session termination
   const handleAutoLogout = useCallback(
@@ -191,7 +205,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(true);
       try {
         const data = await loginUser(credentials);
-        const role = data.user.role as "ADMIN" | "STUDENT";
+        const role = data.user.role as "ADMIN" | "STUDENT" | "INSTRUCTOR";
 
         // Enforce single active tab per role in the browser
         const isAlreadyActive = await checkActiveRoleInBrowser(role);
@@ -200,7 +214,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const err: any = new Error(
             role === "STUDENT"
               ? "A student account is already active in another tab. You cannot open two student accounts at the same time."
-              : "An admin account is already active in another tab. You cannot open two admin accounts at the same time."
+              : role === "INSTRUCTOR"
+                ? "A lecturer account is already active in another tab. You cannot open two lecturer accounts at the same time."
+                : "An admin account is already active in another tab. You cannot open two admin accounts at the same time."
           );
           err.isDuplicateRole = true;
           throw err;
@@ -210,14 +226,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         // Return to the page that sent the user to login, but only inside their
         // own area of the app; otherwise smart RBAC redirection.
-        const home = data.user.role === "ADMIN" ? "/admin/" : "/student/";
+        const home = homeAreaFor(data.user.role);
         const next = new URLSearchParams(window.location.search).get("next");
         if (next && next.startsWith(home) && !next.startsWith("//")) {
           router.push(next);
-        } else if (data.user.role === "ADMIN") {
-          router.push("/admin/dashboard");
         } else {
-          router.push("/student/dashboard");
+          router.push(landingPageFor(data.user.role));
         }
 
         return data.user;
@@ -233,7 +247,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(true);
       try {
         const data = await firstTimePasswordResetApi(payload);
-        const role = data.user.role as "ADMIN" | "STUDENT";
+        const role = data.user.role as "ADMIN" | "STUDENT" | "INSTRUCTOR";
 
         // Enforce single active tab per role in the browser
         const isAlreadyActive = await checkActiveRoleInBrowser(role);
@@ -242,7 +256,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const err: any = new Error(
             role === "STUDENT"
               ? "A student account is already active in another tab. You cannot open two student accounts at the same time."
-              : "An admin account is already active in another tab. You cannot open two admin accounts at the same time."
+              : role === "INSTRUCTOR"
+                ? "A lecturer account is already active in another tab. You cannot open two lecturer accounts at the same time."
+                : "An admin account is already active in another tab. You cannot open two admin accounts at the same time."
           );
           err.isDuplicateRole = true;
           throw err;
@@ -250,11 +266,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         setUser(data.user);
 
-        if (data.user.role === "ADMIN") {
-          router.push("/admin/dashboard");
-        } else {
-          router.push("/student/dashboard");
-        }
+        router.push(landingPageFor(data.user.role));
 
         return data.user;
       } finally {
@@ -291,7 +303,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const value = {
     user,
-    role: (user?.role as "ADMIN" | "STUDENT") || null,
+    role: (user?.role as "ADMIN" | "STUDENT" | "INSTRUCTOR") || null,
     isAuthenticated: !!user && !!authStorage.getAccessToken((user?.role as any) || null),
     isLoading,
     login,

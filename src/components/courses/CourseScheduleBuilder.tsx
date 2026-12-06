@@ -139,15 +139,10 @@ export function CourseScheduleBuilder({
         </Select>
       </div>
 
-      <Input
-        label="Default Zoom / Live Lesson Link"
-        type="url"
-        placeholder="https://zoom.us/j/123456789"
-        value={values.liveUrl || ""}
-        onChange={(e) => onChange({ liveUrl: e.target.value })}
-        error={errors.liveUrl}
-        helperText="Can be customized for individual sessions later."
-      />
+      <p className="rounded-lg border border-brand-100 bg-brand-50/60 px-3 py-2 text-[11px] text-brand-800 dark:border-brand-900 dark:bg-brand-950/40 dark:text-brand-300">
+        Every session is held in the CITECH live classroom; no meeting link is needed. Lecturers start each class
+        from their portal, and students join from Live Classes.
+      </p>
 
       {/* Live Generated Sessions Preview */}
       <div className="flex flex-col gap-2 pt-2">

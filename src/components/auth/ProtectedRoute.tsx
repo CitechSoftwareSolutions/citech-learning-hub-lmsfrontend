@@ -2,12 +2,12 @@
 
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth, landingPageFor } from "@/context/AuthContext";
 import { LearningLoader } from "@/components/common/LearningLoader";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  allowedRoles?: ("ADMIN" | "STUDENT")[];
+  allowedRoles?: ("ADMIN" | "STUDENT" | "INSTRUCTOR")[];
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
@@ -22,18 +22,18 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
       if (!isAuthenticated || !user) {
         // Remember the page (e.g. a "Pay now" link from an email) so login can return to it
         const next = `${window.location.pathname}${window.location.search}`;
-        router.push(next.startsWith("/student/") || next.startsWith("/admin/") ? `/login?next=${encodeURIComponent(next)}` : "/login");
+        router.push(
+          next.startsWith("/student/") || next.startsWith("/admin/") || next.startsWith("/instructor/")
+            ? `/login?next=${encodeURIComponent(next)}`
+            : "/login"
+        );
         return;
       }
 
       // Check role authorization
       if (allowedRoles.length > 0 && role && !allowedRoles.includes(role)) {
         // Cross-role redirect
-        if (role === "STUDENT") {
-          router.push("/student/dashboard");
-        } else if (role === "ADMIN") {
-          router.push("/admin/dashboard");
-        }
+        router.push(landingPageFor(role));
       }
     }
   }, [isAuthenticated, isLoading, user, role, allowedRoles, router]);

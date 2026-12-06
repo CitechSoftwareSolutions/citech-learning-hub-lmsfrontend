@@ -1,4 +1,5 @@
 import React from "react";
+import { BellRing, Presentation, Radio, Wallet } from "lucide-react";
 import {
   LayoutDashboardIcon,
   LayersIcon,
@@ -12,7 +13,6 @@ import {
   SettingsIcon,
   MessageSquareIcon,
   BellIcon,
-  CalendarIcon,
 } from "../components/ui/Icons";
 
 export interface NavItem {
@@ -46,6 +46,13 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
     title: "Academic Management",
     items: [
       {
+        label: "Live Classroom",
+        href: "/admin/live",
+        icon: Radio,
+        section: "Academic Management",
+        isImplemented: true,
+      },
+      {
         label: "Batches",
         href: "/admin/batches",
         icon: LayersIcon,
@@ -70,13 +77,6 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         label: "Question Bank",
         href: "/admin/question-bank",
         icon: GraduationCapIcon,
-        section: "Academic Management",
-        isImplemented: true,
-      },
-      {
-        label: "Mock Exams",
-        href: "/admin/mock-exams",
-        icon: CalendarIcon,
         section: "Academic Management",
         isImplemented: true,
       },
@@ -118,6 +118,25 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: "Lecturers",
+    items: [
+      {
+        label: "Lecturers",
+        href: "/admin/lecturers",
+        icon: Presentation,
+        section: "Lecturers",
+        isImplemented: true,
+      },
+      {
+        label: "Lecturer Earnings",
+        href: "/admin/lecturer-earnings",
+        icon: Wallet,
+        section: "Lecturers",
+        isImplemented: true,
+      },
+    ],
+  },
+  {
     title: "Finance",
     items: [
       {
@@ -131,6 +150,13 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         label: "Bank Slips",
         href: "/admin/payment-slips",
         icon: ShieldCheckIcon,
+        section: "Finance",
+        isImplemented: true,
+      },
+      {
+        label: "Dues & Reminders",
+        href: "/admin/dues",
+        icon: BellRing,
         section: "Finance",
         isImplemented: true,
       },

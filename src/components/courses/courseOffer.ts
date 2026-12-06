@@ -5,6 +5,7 @@ import {
   CourseOfferRow,
   DeliveryMode,
   OfferStatus,
+  OfferType,
 } from "../../types/course.types";
 import { COURSE_FORMAT_LABELS } from "../../utils/course";
 
@@ -21,6 +22,10 @@ export interface OfferPriceState {
 
 export interface CourseOfferFormState {
   label: string;
+  offerType: OfferType;
+  /** Text input for a seat-limited offer */
+  seatLimit: string;
+  fullPaymentOnly: boolean;
   /** NOW: starts when saved; LATER: starts at startsAt */
   startMode: "NOW" | "LATER";
   /** datetime-local values (the admin's local time) */
@@ -74,7 +79,10 @@ export function defaultOfferState(options: OfferableOption[], now: Date = new Da
   const prices: Record<string, OfferPriceState> = {};
   for (const o of options) prices[offerKey(o.format, o.mode)] = { enabled: true, price: "" };
   return {
-    label: "",
+    label: "Early Bird",
+    offerType: "EARLY_BIRD",
+    seatLimit: "10",
+    fullPaymentOnly: true,
     startMode: "NOW",
     startsAt: toDateTimeLocal(new Date(now.getTime() + DAY_MS)),
     endsAt: toDateTimeLocal(new Date(now.getTime() + 7 * DAY_MS)),
@@ -94,7 +102,15 @@ export function syncOfferPrices(state: CourseOfferFormState, options: OfferableO
 
 /** Rebuild the form from a saved offer */
 export function offerStateFromOffer(
-  offer: { label: string | null; startsAt: string; endsAt: string; prices: Array<{ format: CourseFormat; mode: DeliveryMode; offerPrice: number | string }> },
+  offer: {
+    label: string | null;
+    startsAt: string;
+    endsAt: string;
+    offerType?: OfferType;
+    seatLimit?: number | null;
+    fullPaymentOnly?: boolean;
+    prices: Array<{ format: CourseFormat; mode: DeliveryMode; offerPrice: number | string }>;
+  },
   options: OfferableOption[]
 ): CourseOfferFormState {
   const prices: Record<string, OfferPriceState> = {};
@@ -107,6 +123,9 @@ export function offerStateFromOffer(
   const startsInFuture = new Date(offer.startsAt).getTime() > Date.now();
   return {
     label: offer.label ?? "",
+    offerType: offer.offerType ?? "EARLY_BIRD",
+    seatLimit: offer.seatLimit ? String(offer.seatLimit) : "10",
+    fullPaymentOnly: offer.fullPaymentOnly !== false,
     startMode: startsInFuture ? "LATER" : "NOW",
     startsAt: toDateTimeLocal(new Date(offer.startsAt)),
     endsAt: toDateTimeLocal(new Date(offer.endsAt)),
@@ -116,7 +135,7 @@ export function offerStateFromOffer(
 
 /**
  * Validation errors keyed "label", "startsAt", "endsAt", "prices" or "<FORMAT>.<MODE>".
- * With `onlyEndAndLabel` (a running offer) the prices and start are not checked.
+ * With `onlyEndAndLabel` (a running offer) the start is not checked; it cannot change.
  */
 export function validateOffer(
   state: CourseOfferFormState,
@@ -143,7 +162,10 @@ export function validateOffer(
     errors.endsAt = `An offer can run for at most ${MAX_OFFER_DAYS} days.`;
   }
 
-  if (onlyEndAndLabel) return errors;
+  if (state.offerType === "SEAT_LIMITED") {
+    const seats = Number(state.seatLimit);
+    if (!Number.isInteger(seats) || seats < 1 || seats > 10000) errors.seatLimit = "Enter how many seats (1 to 10,000).";
+  }
 
   const enabled = options.filter((o) => state.prices[offerKey(o.format, o.mode)]?.enabled);
   if (enabled.length === 0) {
@@ -166,6 +188,9 @@ export function buildOfferInput(state: CourseOfferFormState, options: OfferableO
   const startsAt = state.startMode === "LATER" ? fromDateTimeLocal(state.startsAt) : null;
   return {
     label: state.label.trim() || null,
+    offerType: state.offerType,
+    seatLimit: state.offerType === "SEAT_LIMITED" ? Number(state.seatLimit) : null,
+    fullPaymentOnly: state.fullPaymentOnly,
     ...(startsAt ? { startsAt } : {}),
     endsAt: fromDateTimeLocal(state.endsAt) as string,
     prices: options

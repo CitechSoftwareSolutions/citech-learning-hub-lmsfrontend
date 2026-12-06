@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
+import { EditBatchModal } from "./EditBatchModal";
+import { BatchScheduleManager } from "../courses/BatchScheduleManager";
 import { Batch } from "../../types/batch.types";
 import { updateBatchGroupLink, sendBatchGroupLink } from "../../services/batch.service";
 import { WhatsAppGroupPanel } from "../common/WhatsAppGroupPanel";
@@ -13,6 +15,7 @@ import {
   UserPlusIcon,
   Trash2Icon,
   ClockIcon,
+  EditIcon,
 } from "../ui/Icons";
 
 interface BatchDetailDrawerProps {
@@ -35,6 +38,7 @@ export function BatchDetailDrawer({
   onBatchUpdated,
   onToast,
 }: BatchDetailDrawerProps) {
+  const [editing, setEditing] = useState(false);
   if (!batch) return null;
 
   const startDateFormatted = formatBatchDate(batch.startDate) || "Not set";
@@ -67,6 +71,14 @@ export function BatchDetailDrawer({
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={onClose}>
               Close
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditing(true)}
+              leftIcon={<EditIcon className="w-4 h-4" />}
+            >
+              Edit batch
             </Button>
             <Button
               variant="primary"
@@ -172,6 +184,18 @@ export function BatchDetailDrawer({
           </div>
         </div>
 
+        {/* Lecture schedule: start, reschedule, remove, add extra sessions, change the weekly day/time */}
+        <div className="space-y-3">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Lecture schedule</h4>
+          <BatchScheduleManager
+            key={batch.batchId}
+            batchId={batch.batchId}
+            batchName={batch.batchName}
+            courseWeeks={batch.course?.durationWeeks || 12}
+            liveBasePath="/admin/live"
+          />
+        </div>
+
         <WhatsAppGroupPanel
           key={`${batch.batchId}:${batch.whatsappGroupUrl ?? ""}`}
           url={batch.whatsappGroupUrl ?? null}
@@ -195,6 +219,15 @@ export function BatchDetailDrawer({
           </div>
         </div>
       </div>
+      <EditBatchModal
+        batch={editing ? batch : null}
+        onClose={() => setEditing(false)}
+        onSaved={(saved) => {
+          setEditing(false);
+          onBatchUpdated(saved);
+          onToast("success", "Batch details saved", "Batch updated");
+        }}
+      />
     </Drawer>
   );
 }

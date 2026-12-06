@@ -6,6 +6,7 @@ import { ConfirmationModal } from "../ui/ConfirmationModal";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
+import { suggestBatchName } from "../../services/batch.service";
 
 const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com|wa\.me)\/\S+$/i;
 
@@ -31,6 +32,20 @@ export function CreateBatchModal({
   const [accessStatus, setAccessStatus] = useState<AccessStatus>("OPEN");
   const [status, setStatus] = useState<BatchStatus>("ACTIVE");
   const [whatsappGroupUrl, setWhatsappGroupUrl] = useState("");
+  // The name follows the course reference (e.g. PF-JAN-B01) until the admin types their own
+  const [nameEdited, setNameEdited] = useState(false);
+  React.useEffect(() => {
+    if (!courseId || nameEdited) return;
+    let ignore = false;
+    suggestBatchName(Number(courseId), startDate || undefined)
+      .then((name) => {
+        if (!ignore && name) setBatchName(name);
+      })
+      .catch(() => undefined);
+    return () => {
+      ignore = true;
+    };
+  }, [courseId, startDate, nameEdited]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -255,11 +270,14 @@ export function CreateBatchModal({
         <Input
           label="Batch Name"
           required
-          placeholder="e.g. Batch Alpha — Autumn 2026"
+          placeholder="e.g. PF-JAN-B01"
           value={batchName}
-          onChange={(e) => setBatchName(e.target.value)}
+          onChange={(e) => {
+            setBatchName(e.target.value);
+            setNameEdited(true);
+          }}
           error={errors.batchName}
-          helperText="A clear, distinctive name recognized by instructors and candidates."
+          helperText="Filled in from the course reference and start month (e.g. PF-JAN-B01). You can change it."
         />
 
         {/* Batch Type */}

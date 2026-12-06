@@ -12,6 +12,8 @@ import { fetchVimeoDetails, formatDuration, parseVimeoVideoId } from '@/lib/vime
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { useKeyedLoad } from './useKeyedLoad';
 import { VimeoPreview } from './VimeoPreview';
+import { RecordingUploader } from './RecordingUploader';
+import { ProtectedVideo } from './ProtectedVideo';
 
 const TEXTAREA_CLASSES =
   'w-full text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 rounded-lg px-3 py-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-y placeholder:text-slate-400 dark:placeholder:text-slate-500';
@@ -35,9 +37,11 @@ export interface RecordingFormProps {
   submitError?: string | null;
   onSubmit: (payload: RecordingPayload) => void;
   onCancel: () => void;
+  /** An uploaded video finished processing (create mode): the page can return to the list */
+  onUploaded?: (materialId: number) => void;
 }
 
-export function RecordingForm({ mode, recording, isSubmitting, submitError, onSubmit, onCancel }: RecordingFormProps) {
+export function RecordingForm({ mode, recording, isSubmitting, submitError, onSubmit, onCancel, onUploaded }: RecordingFormProps) {
   const isEdit = mode === 'edit';
   const { formatDate } = useSystemDateFormat();
 
@@ -47,6 +51,11 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
   const [batchId, setBatchId] = useState(recording ? String(recording.batch_id) : '');
   const [moduleId, setModuleId] = useState(recording ? String(recording.module_id) : '');
   const [vimeoLink, setVimeoLink] = useState('');
+  // Where the video comes from: an upload (encrypted streaming), a Vimeo link, or another link
+  const [source, setSource] = useState<'upload' | 'vimeo' | 'link'>(
+    isEdit ? (recording?.video_link_url ? 'link' : recording?.vimeo_video_id ? 'vimeo' : 'upload') : 'upload'
+  );
+  const [otherLink, setOtherLink] = useState(recording?.video_link_url ?? '');
   const [thumbnailUrl, setThumbnailUrl] = useState(recording?.thumbnail_url ?? '');
   const [thumbnailTouched, setThumbnailTouched] = useState(false);
   const [durationFor, setDurationFor] = useState<{ id: string; secs: number | null } | null>(null);
@@ -85,7 +94,21 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
     if (!courseId) return setError('Please select a course.');
     if (!batchId || !batchOptions.some((b) => String(b.batchId) === batchId)) return setError('Please select a batch.');
     if (!moduleId || !moduleOptions.some((m) => String(m.moduleId) === moduleId)) return setError('Please select a module.');
-    if (!isEdit && !vimeoLink.trim()) return setError("Please paste the recording's Vimeo link.");
+    if (!isEdit && source === 'upload') return setError('Choose the video and press "Upload recording" in the Video box.');
+    if (source === 'link') {
+      if (!/^https:\/\/\S+$/i.test(otherLink.trim())) return setError('Paste a full link starting with https://');
+      return onSubmit({
+        title: title.trim(),
+        description: description.trim(),
+        batch_id: Number(batchId),
+        module_id: Number(moduleId),
+        ...(otherLink.trim() !== (recording?.video_link_url ?? '') ? { video_link_url: otherLink.trim() } : {}),
+        thumbnail_url: shownThumbnail.trim() || null,
+        visibility: visible ? 'VISIBLE' : 'HIDDEN',
+        deadline_at: deadline || null,
+      });
+    }
+    if (!isEdit && source === 'vimeo' && !vimeoLink.trim()) return setError("Please paste the recording's Vimeo link.");
     if (vimeoLink.trim() && !vimeoId) {
       return setError('That is not a valid Vimeo link. Paste the video link from Vimeo, e.g. https://vimeo.com/123456789');
     }
@@ -205,7 +228,80 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
 
         {/* Right: the video, and who can see it */}
         <div className="lg:col-span-5 space-y-6">
-          <Card title="Video" description="Recordings play from Vimeo. Only the video's ID is saved.">
+          <Card title="Video" description="Upload the class video (encrypted, cannot be downloaded) or add a link.">
+            <div className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs dark:border-slate-700 dark:bg-slate-800">
+              {(
+                [
+                  ['upload', isEdit ? 'Uploaded video' : 'Upload video'],
+                  ['vimeo', 'Vimeo link'],
+                  ['link', 'YouTube / other link'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSource(key)}
+                  className={`flex-1 rounded-md px-3 py-1.5 font-semibold transition-colors ${
+                    source === key ? 'bg-white text-primary shadow-sm dark:bg-slate-900' : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {source === 'upload' && !isEdit && (
+              <RecordingUploader
+                getMeta={() =>
+                  !title.trim()
+                    ? 'Enter the title first.'
+                    : !batchId
+                      ? 'Choose the course and batch first.'
+                      : !moduleId
+                        ? 'Choose the module first.'
+                        : {
+                            title: title.trim(),
+                            description: description.trim() || undefined,
+                            batchId: Number(batchId),
+                            moduleId: Number(moduleId),
+                            visibility: visible ? 'VISIBLE' : 'HIDDEN',
+                          }
+                }
+                onDone={(materialId, status) => {
+                  if (status === 'READY') onUploaded?.(materialId);
+                }}
+              />
+            )}
+            {source === 'upload' && isEdit && (
+              <div className="space-y-2">
+                {recording?.stream_status === 'READY' && recording.stream_url ? (
+                  <ProtectedVideo streamUrl={recording.stream_url} className="aspect-video rounded-lg" />
+                ) : (
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    {recording?.stream_status === 'PROCESSING' || recording?.stream_status === 'UPLOADING'
+                      ? 'The video is still being secured for streaming.'
+                      : recording?.stream_status === 'FAILED'
+                        ? `Processing failed: ${recording.stream_error || 'unknown error'}. Delete this recording and upload the video again.`
+                        : 'This recording has no uploaded video. Choose Vimeo or another link to add one.'}
+                  </p>
+                )}
+                <p className="text-[11px] text-slate-500">To replace an uploaded video, add a new recording and delete this one.</p>
+              </div>
+            )}
+            {source === 'link' && (
+              <Input
+                label="Video link"
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                value={otherLink}
+                onChange={(e) => setOtherLink(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=…"
+                helperText="A YouTube video plays inside the LMS; other links open on their own site. Linked videos are not protected by the LMS."
+              />
+            )}
+
+            {source === 'vimeo' && (<>
             <div>
               <Input
                 label="Vimeo Link"
@@ -284,6 +380,7 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
                 </p>
               </>
             ) : null}
+            </>)}
 
             <div>
               <Input
@@ -353,9 +450,11 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting} className="cursor-pointer">
           Cancel
         </Button>
-        <Button type="submit" variant="primary" isLoading={isSubmitting} className="cursor-pointer">
-          {isEdit ? 'Save Changes' : 'Add Recording'}
-        </Button>
+        {(isEdit || source !== 'upload') && (
+          <Button type="submit" variant="primary" isLoading={isSubmitting} className="cursor-pointer">
+            {isEdit ? 'Save Changes' : 'Add Recording'}
+          </Button>
+        )}
       </div>
     </form>
   );

@@ -15,6 +15,14 @@ export type RecordingItem = {
   file_url: string | null;
   /** The Vimeo video ID (only the ID is stored, never a link) */
   vimeo_video_id: string | null;
+  /** Uploaded video kept as encrypted streaming: UPLOADING / PROCESSING / READY / FAILED */
+  stream_status?: 'UPLOADING' | 'PROCESSING' | 'READY' | 'FAILED' | null;
+  stream_error?: string | null;
+  /** API path of the encrypted playlist, once READY */
+  stream_url?: string | null;
+  /** A recording added as a link to another site */
+  video_link_url?: string | null;
+  youtube_video_id?: string | null;
   thumbnail_url: string | null;
   duration_secs: number | null;
   duration_label: string | null;
@@ -66,6 +74,8 @@ export type RecordingPayload = {
   module_id?: number;
   /** A Vimeo link or ID; the server keeps only the ID */
   vimeo_video_id?: string;
+  /** A YouTube / other video link (a Vimeo link is stored as its id) */
+  video_link_url?: string;
   thumbnail_url?: string | null;
   duration_secs?: number | null;
   visibility?: 'VISIBLE' | 'HIDDEN';

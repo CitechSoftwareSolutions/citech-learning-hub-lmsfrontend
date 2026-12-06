@@ -140,17 +140,15 @@ export function PaymentDetailDrawer({ payment, symbol, onClose }: PaymentDetailD
                   <Field label="Venue">{event?.venue || "—"}</Field>
                   <Field label="Seat number">{booking?.slotNumber ?? "—"}</Field>
                 </dl>
+                {event?.kind === "WORKSHOP" && (
                 <Link
-                  href={
-                    event?.kind === "WORKSHOP"
-                      ? `/admin/workshops/${event.eventId}`
-                      : `/admin/mock-exams/${event?.eventId}`
-                  }
+                  href={`/admin/workshops/${event?.eventId}`}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300 hover:underline"
                 >
                   Open in {event?.kind === "WORKSHOP" ? "Workshops" : "Mock exams"}
                   <ExternalLinkIcon className="w-3.5 h-3.5" />
                 </Link>
+                )}
               </div>
 
               <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-4">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ExploreOffers } from "@/components/student/ExploreOffers";
 import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -325,10 +326,16 @@ export default function StudentDashboardPage() {
               {courses.length === 0 ? (
                 <div className="p-8 text-center rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-800">
                   <BookOpen className="w-8 h-8 text-slate-400 dark:text-slate-500 mx-auto mb-2" />
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No active course enrollments</p>
+                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No courses yet</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-                    You are not currently enrolled in any courses. Please contact administration for enrollment.
+                    You are not enrolled in a course yet. See what is open for registration.
                   </p>
+                  <Link
+                    href="/student/explore"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700"
+                  >
+                    Browse courses &amp; workshops
+                  </Link>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4">
@@ -734,7 +741,9 @@ export default function StudentDashboardPage() {
             </section>
           </div>
         </div>
+
+      {/* What else is on offer: courses to register for and upcoming workshops */}
+      <ExploreOffers compact />
     </div>
   );
 }
-

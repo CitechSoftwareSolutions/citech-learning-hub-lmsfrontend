@@ -245,70 +245,6 @@ export async function uploadPaymentSlip(studentId: number, input: UploadSlipInpu
   return json.data;
 }
 
-/** Thrown when the server does not offer online installment payment (yet) */
-export class OnlinePaymentUnavailableError extends Error {
-  constructor(message = "Online payment is not available yet.") {
-    super(message);
-    this.name = "OnlinePaymentUnavailableError";
-  }
-}
-
-export interface StartPaymentResult {
-  /** Present when payment continues on a hosted checkout page */
-  checkoutUrl?: string;
-  message?: string;
-}
-
-/**
- * Begin paying one installment (POST /api/students/:studentId/installments/:installmentId/pay)
- * or, for a course with no installment plan, its remaining fee
- * (POST /api/students/:studentId/enrollments/:enrollmentId/pay).
- *
- * Both answer the same way:
- *   201 → { success: true, message, data: { paymentId, transactionRef, status, completed, checkoutUrl? } }
- * With a checkoutUrl the browser continues on the gateway's hosted page; without
- * one the payment is already complete (completed: true).
- *
- * "Not available" (HTTP 501 because no gateway is configured, or a missing route)
- * is reported as OnlinePaymentUnavailableError so the UI can explain it instead
- * of showing a raw failure.
- */
-export async function startInstallmentPayment(
-  studentId: number,
-  installmentId: number
-): Promise<StartPaymentResult> {
-  return postPayment(`${API_BASE}/students/${studentId}/installments/${installmentId}/pay`);
-}
-
-/** Pay the remaining course fee of an enrollment that has no installment plan */
-export async function startEnrollmentPayment(
-  studentId: number,
-  enrollmentId: number
-): Promise<StartPaymentResult> {
-  return postPayment(`${API_BASE}/students/${studentId}/enrollments/${enrollmentId}/pay`);
-}
-
-async function postPayment(url: string): Promise<StartPaymentResult> {
-  const res = await authFetch(url, { method: "POST" });
-
-  const isJson = (res.headers.get("content-type") || "").includes("application/json");
-  const json = isJson ? await res.json() : null;
-
-  // 501: the server has no payment gateway configured. HTML 404 / 405: the route does not exist.
-  if (res.status === 501 || (!isJson && (res.status === 404 || res.status === 405))) {
-    throw new OnlinePaymentUnavailableError(json?.message || undefined);
-  }
-
-  if (!res.ok || json?.success === false) {
-    throw new Error(json?.message || "We couldn't start this payment. Please try again.");
-  }
-
-  return {
-    checkoutUrl: json?.data?.checkoutUrl,
-    message: json?.message,
-  };
-}
-
 export interface OverdueInstallmentSummary {
   installmentId: number;
   installmentNo: number;
@@ -329,8 +265,22 @@ export interface PaymentExtensionNotice {
   originalDueDate: string | null;
 }
 
+/** An installment due within the warning window */
+export interface UpcomingInstallmentNotice {
+  installmentId: number;
+  installmentNo: number;
+  amountDue: number;
+  currencyCode: string;
+  dueDate: string;
+  daysLeft: number;
+  slipWaiting: boolean;
+  courseName: string | null;
+}
+
 export interface StudentPaymentAccessStatus {
   hasOverdue: boolean;
+  /** Installments due soon (absent from older backends) */
+  upcomingInstallments?: UpcomingInstallmentNotice[];
   /** Absent from older backends */
   extensions?: PaymentExtensionNotice[];
   overdueCount: number;

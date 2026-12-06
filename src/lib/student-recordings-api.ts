@@ -37,6 +37,11 @@ export type SinglePlayerResponse = {
     file_url: string;
     /** The Vimeo video ID; the player builds the embed from it. Empty for older file-based recordings. */
     vimeo_video_id?: string | null;
+    /** Encrypted stream (uploaded videos): API path of the playlist, played with the viewer's token */
+    stream_url?: string | null;
+    /** A recording added as a link to another site */
+    video_link_url?: string | null;
+    youtube_video_id?: string | null;
     thumbnail_url?: string | null;
     duration_secs: number;
     module_id: number;

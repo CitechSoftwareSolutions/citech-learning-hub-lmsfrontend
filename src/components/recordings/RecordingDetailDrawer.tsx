@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { EditIcon, EyeIcon, EyeOffIcon, Trash2Icon, VideoIcon } from '@/components/ui/Icons';
 import { RecordingStateBadge, recordingState } from './RecordingParts';
 import { VimeoPreview } from './VimeoPreview';
+import { ProtectedVideo } from './ProtectedVideo';
 
 interface RecordingDetailDrawerProps {
   isOpen: boolean;
@@ -85,7 +86,32 @@ export function RecordingDetailDrawer({
     >
       <div className="space-y-5">
         <div className="w-full aspect-video rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-black">
-          {recording.vimeo_video_id ? (
+          {recording.stream_status === 'READY' && recording.stream_url ? (
+            <ProtectedVideo streamUrl={recording.stream_url} className="w-full h-full" />
+          ) : recording.stream_status ? (
+            <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center text-slate-300">
+              <VideoIcon className="w-8 h-8" />
+              <span className="text-xs">
+                {recording.stream_status === 'FAILED'
+                  ? `Processing failed: ${recording.stream_error || 'unknown error'}`
+                  : 'The video is being secured for streaming…'}
+              </span>
+            </div>
+          ) : recording.youtube_video_id ? (
+            <iframe
+              className="w-full h-full border-0"
+              src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(recording.youtube_video_id)}?rel=0`}
+              title={recording.title}
+              allow="encrypted-media; fullscreen"
+              allowFullScreen
+            />
+          ) : recording.video_link_url ? (
+            <div className="w-full h-full flex items-center justify-center p-4">
+              <a href={recording.video_link_url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-white underline">
+                Open the linked video
+              </a>
+            </div>
+          ) : recording.vimeo_video_id ? (
             <VimeoPreview videoId={recording.vimeo_video_id} title={recording.title} />
           ) : recording.file_url ? (
             <video src={recording.file_url} controls className="w-full h-full object-contain" />
@@ -109,9 +135,13 @@ export function RecordingDetailDrawer({
           <Field label="Uploaded">{formatDate(recording.uploaded_at)}</Field>
           <Field label="Uploaded by">{recording.uploaded_by_name}</Field>
           <Field label="Access deadline">{recording.deadline_at ? formatDate(recording.deadline_at) : 'No deadline'}</Field>
-          <Field label="Vimeo video ID">
-            {recording.vimeo_video_id ? (
-              <span className="font-mono">{recording.vimeo_video_id}</span>
+          <Field label="Source">
+            {recording.stream_status ? (
+              'Uploaded video (encrypted streaming)'
+            ) : recording.video_link_url ? (
+              <span className="break-all">{recording.video_link_url}</span>
+            ) : recording.vimeo_video_id ? (
+              <span className="font-mono">Vimeo {recording.vimeo_video_id}</span>
             ) : recording.file_url ? (
               'Uploaded file (older recording)'
             ) : (

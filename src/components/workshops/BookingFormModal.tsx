@@ -5,16 +5,17 @@ import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
-import { createStudentBooking, startStudentCheckout } from "@/services/workshop.service";
-import { showMpgsPaymentPage } from "@/lib/mpgsCheckout";
+import { createStudentBooking } from "@/services/workshop.service";
 import type { BookingFormInput, WorkshopBooking, PublicWorkshop } from "@/types/workshop.types";
 import { formatWorkshopDate, formatWorkshopTime, formatFee } from "./workshopDisplay";
 
 interface BookingFormModalProps {
   workshop: PublicWorkshop | null;
   onClose: () => void;
-  /** Called when a free workshop is confirmed without going to the payment page */
+  /** Called when a free workshop is confirmed straight away */
   onConfirmed: (booking: WorkshopBooking) => void;
+  /** Called when a paid workshop is registered: next, pay by bank transfer and upload the slip */
+  onRegistered: (booking: WorkshopBooking) => void;
 }
 
 /**
@@ -33,7 +34,7 @@ function splitName(fullName: string | undefined): { firstName: string; lastName:
   return { firstName: parts[0], lastName: parts.slice(1).join(" ") };
 }
 
-function BookingForm({ workshop, onClose, onConfirmed }: BookingFormModalProps & { workshop: PublicWorkshop }) {
+function BookingForm({ workshop, onClose, onConfirmed, onRegistered }: BookingFormModalProps & { workshop: PublicWorkshop }) {
   const { user } = useAuth();
   const [form, setForm] = useState<BookingFormInput>(() => ({
     ...splitName(user?.fullName),
@@ -41,7 +42,7 @@ function BookingForm({ workshop, onClose, onConfirmed }: BookingFormModalProps &
     phone: user?.phone ?? "",
   }));
   const [errors, setErrors] = useState<Partial<Record<keyof BookingFormInput | "form", string>>>({});
-  const [step, setStep] = useState<"form" | "saving" | "redirecting">("form");
+  const [step, setStep] = useState<"form" | "saving">("form");
 
   const set = (key: keyof BookingFormInput, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -74,10 +75,7 @@ function BookingForm({ workshop, onClose, onConfirmed }: BookingFormModalProps &
         onConfirmed(booking);
         return;
       }
-      const returnUrl = `${window.location.origin}/student/workshops/result`;
-      const checkout = await startStudentCheckout(booking.reference, returnUrl);
-      setStep("redirecting");
-      await showMpgsPaymentPage(checkout.checkoutScriptUrl, checkout.sessionId);
+      onRegistered(booking);
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : "Could not start the booking" });
       setStep("form");
@@ -141,14 +139,14 @@ function BookingForm({ workshop, onClose, onConfirmed }: BookingFormModalProps &
 
         <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            {workshop.price > 0 ? "Secure card payment by Commercial Bank (Visa / Mastercard)." : "This workshop is free; your slot is confirmed at once."}
+            {workshop.price > 0 ? "Next: pay by bank transfer and upload the slip." : "This workshop is free; your slot is confirmed at once."}
           </p>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
               Cancel
             </Button>
             <Button type="submit" isLoading={busy}>
-              {step === "redirecting" ? "Opening payment…" : workshop.price > 0 ? "Register & Pay" : "Register"}
+              {workshop.price > 0 ? "Register & Pay" : "Register"}
             </Button>
           </div>
         </div>

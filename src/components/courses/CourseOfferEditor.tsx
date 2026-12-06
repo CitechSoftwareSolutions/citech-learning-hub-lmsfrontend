@@ -1,5 +1,5 @@
 import React from "react";
-import { CalendarClock, Lock, Tag, Zap } from "lucide-react";
+import { CalendarClock, Lock, Tag, Timer, Users, Zap } from "lucide-react";
 import { Input } from "../ui/Input";
 import { formatCurrency, formatCurrencyDecimal } from "../../utils/currency";
 import {
@@ -23,7 +23,7 @@ interface CourseOfferEditorProps {
   errors?: Record<string, string>;
   /** Prefix for input ids, so two editors on one page never collide */
   idPrefix?: string;
-  /** A running offer: prices and start are fixed, only the label and end can change */
+  /** A running offer: its start is fixed; label, end and prices can change */
   runningLock?: boolean;
 }
 
@@ -62,6 +62,55 @@ export function CourseOfferEditor({
 
   return (
     <div className="flex flex-col gap-3.5">
+      {/* Category */}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Offer type</span>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => onChange({ ...value, offerType: "EARLY_BIRD", label: value.label === "Limited Seats" || !value.label ? "Early Bird" : value.label })}
+            className={`${toggleBase} ${value.offerType === "EARLY_BIRD" ? toggleOn : toggleOff}`}
+          >
+            <Timer className="w-3.5 h-3.5 inline mr-1" />
+            Early bird
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange({ ...value, offerType: "SEAT_LIMITED", label: value.label === "Early Bird" || !value.label ? "Limited Seats" : value.label })}
+            className={`${toggleBase} ${value.offerType === "SEAT_LIMITED" ? toggleOn : toggleOff}`}
+          >
+            <Users className="w-3.5 h-3.5 inline mr-1" />
+            Seat limited
+          </button>
+        </div>
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+          {value.offerType === "EARLY_BIRD"
+            ? "The offer price applies until the end date."
+            : "The offer price applies to the first students who pay, until the seats are taken or the end date passes."}
+        </span>
+        {value.offerType === "SEAT_LIMITED" && (
+          <Input
+            id={`${idPrefix}-seats`}
+            label="Seats"
+            type="text"
+            inputMode="numeric"
+            value={value.seatLimit}
+            onChange={(e) => /^\d*$/.test(e.target.value) && onChange({ ...value, seatLimit: e.target.value })}
+            error={errors.seatLimit}
+            helperText="A seat is taken when a student pays at the offer price."
+          />
+        )}
+        <label className="mt-1 flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={value.fullPaymentOnly}
+            onChange={(e) => onChange({ ...value, fullPaymentOnly: e.target.checked })}
+            className="rounded text-amber-600 focus:ring-amber-500 w-3.5 h-3.5"
+          />
+          Only for students who pay the full fee at once (installment plans pay the main price)
+        </label>
+      </div>
+
       <Input
         id={`${idPrefix}-label`}
         label="Offer name (optional)"
@@ -143,7 +192,7 @@ export function CourseOfferEditor({
           Offer prices
           {runningLock && (
             <span className="ml-auto flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-              <Lock className="w-3 h-3" /> Fixed while the offer runs
+              <Lock className="w-3 h-3" /> New prices apply to new registrations
             </span>
           )}
         </span>
@@ -175,7 +224,6 @@ export function CourseOfferEditor({
                     <input
                       type="checkbox"
                       checked={entry.enabled}
-                      disabled={runningLock}
                       onChange={(e) => setPrice(key, { enabled: e.target.checked })}
                       className="rounded text-amber-600 focus:ring-amber-500 w-3.5 h-3.5"
                     />
@@ -192,7 +240,6 @@ export function CourseOfferEditor({
                           inputMode="decimal"
                           placeholder={(o.price * 0.8).toFixed(2)}
                           value={entry.price}
-                          disabled={runningLock}
                           onChange={(e) => {
                             const val = e.target.value;
                             if (val === "" || /^\d*\.?\d*$/.test(val)) setPrice(key, { price: val });

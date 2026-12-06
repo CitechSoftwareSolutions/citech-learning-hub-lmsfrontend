@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Course,
   CourseCoverChange,
@@ -25,9 +25,16 @@ import {
 } from "./coursePricing";
 import {
   parseCourseOverviewMetadata,
+  CLASS_MODES,
+  classModeFrom,
+  type ClassMode,
   serializeCourseOverviewMetadata,
 } from "./CourseProgramOverview";
 import { updateCourseModule } from "../../services/course.service";
+import { getCourseLecturers, setCourseLecturers } from "../../services/live.service";
+import { LecturerPicker } from "./LecturerPicker";
+import { CourseOfferModal } from "./CourseOfferModal";
+import { currentCourseOffer } from "./courseOffer";
 
 interface EditCourseModalProps {
   isOpen: boolean;
@@ -55,12 +62,23 @@ function EditCourseModalForm({
   const initialMeta = parseCourseOverviewMetadata(course);
   const singleModule = course.modules && course.modules.length === 1 ? course.modules[0] : null;
   const [courseName, setCourseName] = useState(course.courseName || "");
+  const [courseCode, setCourseCode] = useState(course.courseCode || "");
   const [description, setDescription] = useState(initialMeta.synopsis || "");
   const [instructorName, setInstructorName] = useState(initialMeta.instructor || "CITECH Academy Faculty");
+  // Registered lecturers who teach the course (they can host every batch's live classes)
+  const [lecturerIds, setLecturerIds] = useState<number[]>([]);
+  const [lecturersLoaded, setLecturersLoaded] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [offerNote, setOfferNote] = useState<string | null>(null);
+  const activeOffer = currentCourseOffer(course);
+  useEffect(() => {
+    getCourseLecturers(course.courseId)
+      .then((rows) => setLecturerIds(rows.map((r) => r.instructorId)))
+      .catch(() => undefined)
+      .finally(() => setLecturersLoaded(true));
+  }, [course.courseId]);
   const [level, setLevel] = useState(initialMeta.level || "Exam Prep");
-  const [deliveryModesText, setDeliveryModesText] = useState(
-    (initialMeta.deliveryModes || []).join("\n")
-  );
+  const [classMode, setClassMode] = useState<ClassMode>(classModeFrom(initialMeta.deliveryModes));
   const [whoCanApplyText, setWhoCanApplyText] = useState(
     (initialMeta.whoCanApply || []).join("\n")
   );
@@ -156,7 +174,6 @@ function EditCourseModalForm({
           .map((line) => line.trim())
           .filter((line) => line.length > 0);
 
-      const deliveryModeLines = toLines(deliveryModesText);
       const whoCanApplyLines = toLines(whoCanApplyText);
 
       // The overview metadata lives in a comment tag appended to the description.
@@ -165,7 +182,7 @@ function EditCourseModalForm({
       const metaTag = serializeCourseOverviewMetadata({
         instructor: instructorName.trim() || "CITECH Academy Faculty",
         level: level || "Exam Prep",
-        deliveryModes: deliveryModeLines.length > 0 ? deliveryModeLines : initialMeta.deliveryModes,
+        deliveryModes: [classMode],
         whoCanApply: whoCanApplyLines.length > 0 ? whoCanApplyLines : initialMeta.whoCanApply,
       });
 
@@ -177,6 +194,7 @@ function EditCourseModalForm({
         course.courseId,
         {
           courseName: courseName.trim(),
+          courseCode: courseCode.trim() || null,
           description: finalDescription,
           durationWeeks: Number(durationWeeks),
           price: fallbackPrice,
@@ -189,6 +207,14 @@ function EditCourseModalForm({
         },
         { file: coverFile, remove: removeCover }
       );
+
+      if (lecturersLoaded) {
+        try {
+          await setCourseLecturers(course.courseId, lecturerIds);
+        } catch {
+          // The course itself is saved; lecturers can be set again from this form
+        }
+      }
 
       if (singleModule && curriculumTopicsText !== (singleModule.curriculumText || "")) {
         try {
@@ -228,6 +254,15 @@ function EditCourseModalForm({
           if (errors.courseName) setErrors((prev) => ({ ...prev, courseName: "" }));
         }}
         error={errors.courseName}
+      />
+
+      <Input
+        label="Course reference"
+        placeholder="e.g. PF"
+        maxLength={10}
+        value={courseCode}
+        onChange={(e) => setCourseCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+        helperText="2 to 10 letters or digits. Used to name batches, e.g. PF-JAN-B01."
       />
 
       {/* Description */}
@@ -294,12 +329,13 @@ function EditCourseModalForm({
 
       {/* Instructor & Level */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Input
-          label="Instructor"
-          placeholder="e.g. Alex Perera"
-          value={instructorName}
-          onChange={(e) => setInstructorName(e.target.value)}
-          helperText="Displayed on the course overview."
+        <LecturerPicker
+          value={lecturerIds}
+          onChange={(ids, names) => {
+            setLecturerIds(ids);
+            setInstructorName(names.join(", "));
+          }}
+          helperText="Registered lecturers. Shown on the course overview; they can run every batch's live classes."
         />
 
         <Select
@@ -318,19 +354,18 @@ function EditCourseModalForm({
       {/* Mode of Delivery & Who Can Apply (Course Overview content) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
-          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-            Mode of Delivery
-          </label>
-          <textarea
-            rows={4}
-            className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-            placeholder={"Online access\nSelf-paced learning"}
-            value={deliveryModesText}
-            onChange={(e) => setDeliveryModesText(e.target.value)}
-          />
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            One delivery point per line. Shown as bullets in the Course Overview.
-          </span>
+          <Select
+            label="Mode of Delivery"
+            value={classMode}
+            onChange={(e) => setClassMode(e.target.value as ClassMode)}
+            helperText="How the classes are held. Shown in the Course Overview and on the website."
+          >
+            {CLASS_MODES.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </Select>
         </div>
 
         <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
@@ -384,6 +419,32 @@ function EditCourseModalForm({
             ? "Venue changed: enrolled students will be notified automatically when you save."
             : "Editing the venue automatically notifies all students enrolled in this course."
         }
+      />
+
+      {/* Limited-time offer (managed on its own, saved immediately) */}
+      {!course.isFree && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-200/80 bg-rose-50/40 p-3 dark:border-rose-900/50 dark:bg-rose-950/10">
+          <div className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold text-slate-900 dark:text-white">Limited-time offer</span>
+            <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+              {offerNote ??
+                (activeOffer
+                  ? `${activeOffer.label || "Offer"} · ends ${new Date(activeOffer.endsAt).toLocaleDateString()}`
+                  : "No offer running or scheduled.")}{" "}
+              Offers use the saved course prices and are saved as soon as you change them.
+            </span>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={() => setOfferOpen(true)}>
+            {activeOffer ? "Edit offer" : "Add offer"}
+          </Button>
+        </div>
+      )}
+      <CourseOfferModal
+        isOpen={offerOpen}
+        course={offerOpen ? course : null}
+        onClose={() => setOfferOpen(false)}
+        onChanged={() => setOfferNote("Offer updated.")}
+        onNotify={(_type, message) => setOfferNote(message)}
       />
 
       {/* Payment Options (none for a free course) */}

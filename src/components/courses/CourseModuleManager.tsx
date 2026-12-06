@@ -77,53 +77,53 @@ export function CourseModuleManager({ courseId }: CourseModuleManagerProps) {
 
   const isSingleModule = modules.length <= 1;
 
-  const cardStyle = (m: CourseModule): React.CSSProperties => ({
-    background: "linear-gradient(135deg,rgba(30,41,59,0.8),rgba(15,23,42,0.9))",
-    border: "1px solid rgba(255,255,255,0.08)",
-    borderRadius: "12px",
-    padding: "16px",
-    display: "flex",
-    alignItems: "center",
-    gap: "14px",
-    cursor: "pointer",
-    transition: "all 0.2s",
-    opacity: deletingId === m.moduleId ? 0.5 : 1,
-  });
+  const note = "rounded-xl border px-4 py-3 text-xs leading-relaxed";
+  const errorNote = "rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300";
 
   if (isLoading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "20px 0", color: "#64748b", fontSize: "14px" }}>
-        <div style={{ width: "16px", height: "16px", border: "2px solid rgba(99,102,241,0.3)", borderTopColor: "#6366f1", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+      <div className="flex items-center gap-2.5 py-5 text-sm text-slate-500">
+        <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
         Loading modules...
       </div>
     );
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+    <div className="flex flex-col gap-3">
       {/* Single module info banner */}
       {isSingleModule && modules.length === 0 && state.mode === "list" && (
-        <div style={{ padding: "12px 16px", background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.2)", borderRadius: "10px", fontSize: "13px", color: "#94a3b8" }}>
-          <strong style={{ color: "#a5b4fc" }}>No modules yet.</strong> Add curriculum to run this as a single unified course, or add multiple modules for a modular curriculum.
+        <div className={`${note} border-brand-200 bg-brand-50 text-slate-600 dark:border-brand-900 dark:bg-brand-950/30 dark:text-slate-300`}>
+          <strong className="text-brand-700 dark:text-brand-300">No modules yet.</strong> Add curriculum to run this as a single
+          unified course, or add multiple modules for a modular curriculum.
         </div>
       )}
       {isSingleModule && modules.length === 1 && state.mode === "list" && (
-        <div style={{ padding: "12px 16px", background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.25)", borderRadius: "10px", fontSize: "13px", color: "#94a3b8" }}>
-          <strong style={{ color: "#86efac" }}>Single Unified Course</strong> — This course operates directly as a unified curriculum (no separate module labels or badges shown to students). Click below to edit banner photo or curriculum. Add another module below if you wish to convert to a multi-module course.
+        <div className={`${note} border-emerald-200 bg-emerald-50 text-slate-600 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-300`}>
+          <strong className="text-emerald-700 dark:text-emerald-300">Single unified course</strong>: students see one curriculum
+          without module labels. Click the module to edit its banner or curriculum, or add another module to make it a
+          multi-module course.
         </div>
       )}
 
       {/* Error states */}
-      {fetchError && <div style={{ padding: "10px 14px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "8px", color: "#f87171", fontSize: "13px" }}>{fetchError}</div>}
-      {deleteError && <div style={{ padding: "10px 14px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "8px", color: "#f87171", fontSize: "13px" }}>{deleteError}</div>}
+      {fetchError && <div className={errorNote}>{fetchError}</div>}
+      {deleteError && <div className={errorNote}>{deleteError}</div>}
 
       {/* Module list */}
       {state.mode === "list" && modules.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        <div className="flex flex-col gap-2">
           {modules.map((m) => (
-            <div key={m.moduleId} style={cardStyle(m)} onClick={() => setState({ mode: "edit", module: m })}>
+            <button
+              type="button"
+              key={m.moduleId}
+              onClick={() => setState({ mode: "edit", module: m })}
+              className={`group flex w-full items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-3.5 text-left shadow-2xs transition-all hover:border-brand-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-700 ${
+                deletingId === m.moduleId ? "opacity-50" : ""
+              }`}
+            >
               {/* Order badge / icon */}
-              <div style={{ width: "32px", height: "32px", borderRadius: "8px", background: modules.length > 1 ? "linear-gradient(135deg,#6366f1,#8b5cf6)" : "linear-gradient(135deg,#3b82f6,#2563eb)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: "13px", fontWeight: 700, color: "white" }}>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-[13px] font-bold text-white">
                 {modules.length > 1 ? (
                   m.moduleOrder
                 ) : (
@@ -132,25 +132,34 @@ export function CourseModuleManager({ courseId }: CourseModuleManagerProps) {
               </div>
               {/* Banner thumbnail */}
               {m.bannerImageUrl && (
-                <div style={{ width: "44px", height: "44px", borderRadius: "6px", overflow: "hidden", flexShrink: 0 }}>
-                  <img src={m.bannerImageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={m.bannerImageUrl} alt="" className="h-full w-full object-cover" />
                 </div>
               )}
               {/* Info */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: "14px", fontWeight: 600, color: "#e2e8f0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.moduleName}</div>
-                {m.description && <div style={{ fontSize: "12px", color: "#64748b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: "2px" }}>{m.description}</div>}
-                <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
-                  {m.curriculumText && <span style={{ fontSize: "10px", padding: "1px 6px", background: "rgba(99,102,241,0.2)", color: "#a5b4fc", borderRadius: "4px" }}>Text</span>}
-                  {m.curriculumPdfUrl && <span style={{ fontSize: "10px", padding: "1px 6px", background: "rgba(239,68,68,0.15)", color: "#f87171", borderRadius: "4px" }}>PDF</span>}
-                  <span style={{ fontSize: "10px", padding: "1px 6px", background: m.status === "ACTIVE" ? "rgba(34,197,94,0.15)" : "rgba(239,68,68,0.15)", color: m.status === "ACTIVE" ? "#86efac" : "#f87171", borderRadius: "4px" }}>{m.status}</span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">{m.moduleName}</div>
+                {m.description && <div className="mt-0.5 truncate text-xs text-slate-500">{m.description}</div>}
+                <div className="mt-1 flex gap-1.5">
+                  {m.curriculumText && <span className="rounded bg-brand-50 px-1.5 py-px text-[10px] font-semibold text-brand-700 dark:bg-brand-950 dark:text-brand-300">Text</span>}
+                  {m.curriculumPdfUrl && <span className="rounded bg-rose-50 px-1.5 py-px text-[10px] font-semibold text-rose-700 dark:bg-rose-950 dark:text-rose-300">PDF</span>}
+                  <span
+                    className={`rounded px-1.5 py-px text-[10px] font-semibold ${
+                      m.status === "ACTIVE"
+                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                        : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                    }`}
+                  >
+                    {m.status === "ACTIVE" ? "Active" : "Inactive"}
+                  </span>
                 </div>
               </div>
               {/* Edit icon */}
-              <div style={{ color: "#475569", flexShrink: 0 }}>
+              <div className="shrink-0 text-slate-400 transition-colors group-hover:text-brand-600">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -168,7 +177,7 @@ export function CourseModuleManager({ courseId }: CourseModuleManagerProps) {
         <button
           type="button"
           onClick={() => setState({ mode: "create" })}
-          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "10px 18px", background: "linear-gradient(135deg,rgba(99,102,241,0.2),rgba(139,92,246,0.2))", border: "1px dashed rgba(99,102,241,0.4)", borderRadius: "10px", color: "#a5b4fc", fontSize: "13px", fontWeight: 600, cursor: "pointer", width: "fit-content", transition: "all 0.2s" }}
+          className="flex w-fit items-center gap-2 rounded-xl border border-dashed border-brand-300 bg-brand-50 px-4 py-2.5 text-[13px] font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-300"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
           Add Module

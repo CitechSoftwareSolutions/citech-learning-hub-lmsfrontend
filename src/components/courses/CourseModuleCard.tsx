@@ -91,58 +91,111 @@ export function CourseModuleCard({
     }
   };
 
-  const inputStyle: React.CSSProperties = { width: "100%", padding: "10px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#e2e8f0", fontSize: "14px", outline: "none", boxSizing: "border-box" };
-  const labelStyle: React.CSSProperties = { display: "block", fontSize: "12px", fontWeight: 600, color: "#94a3b8", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.05em" };
+  const field =
+    "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
+  const label = "mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300";
+  const uploadButton =
+    "flex items-center gap-2 rounded-lg border border-dashed border-brand-300 bg-brand-50 px-4 py-2 text-[13px] font-medium text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-300";
 
   return (
-    <div style={{ background: "linear-gradient(135deg,rgba(30,41,59,0.95),rgba(15,23,42,0.98))", border: "1px solid rgba(99,102,241,0.3)", borderRadius: "16px", padding: "24px", boxShadow: "0 8px 32px rgba(0,0,0,0.4)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
-        <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "linear-gradient(135deg,#6366f1,#8b5cf6)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+    <div className="rounded-2xl border border-brand-200 bg-white p-6 shadow-sm dark:border-brand-900 dark:bg-slate-900">
+      <div className="mb-5 flex items-center gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
         </div>
-        <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 600, color: "#e2e8f0" }}>{isEditing ? `Edit: ${module?.moduleName}` : "Add New Module"}</h3>
+        <h3 className="m-0 text-[15px] font-semibold text-slate-900 dark:text-white">{isEditing ? `Edit: ${module?.moduleName}` : "Add New Module"}</h3>
       </div>
-      {error && <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "8px", padding: "10px 14px", marginBottom: "16px", color: "#f87171", fontSize: "13px" }}>{error}</div>}
-      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-        <div><label style={labelStyle}>Module Name <span style={{ color: "#f87171" }}>*</span></label><input type="text" value={moduleName} onChange={(e) => setModuleName(e.target.value)} placeholder="e.g. Applied Basic Sciences" style={inputStyle} /></div>
-        <div><label style={labelStyle}>Description</label><textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description of this module..." rows={3} style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit" }} /></div>
+      {error && <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">{error}</div>}
+      <div className="flex flex-col gap-4">
         <div>
-          <label style={labelStyle}>Banner Image</label>
-          {bannerPreview && <div style={{ marginBottom: "10px", borderRadius: "8px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.1)", maxHeight: "160px" }}><img src={bannerPreview} alt="Banner preview" style={{ width: "100%", height: "160px", objectFit: "cover", display: "block" }} /></div>}
-          <button type="button" onClick={() => bannerInputRef.current?.click()} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "9px 16px", background: "rgba(99,102,241,0.15)", border: "1px dashed rgba(99,102,241,0.4)", borderRadius: "8px", color: "#a5b4fc", fontSize: "13px", cursor: "pointer", fontWeight: 500 }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            {bannerPreview ? "Change Banner" : "Upload Banner Image"} <span style={{ fontSize: "11px", color: "#64748b" }}>(JPEG, PNG, WebP)</span>
-          </button>
-          <input ref={bannerInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" style={{ display: "none" }} onChange={handleBannerChange} />
+          <label className={label}>Module Name <span className="text-rose-600">*</span></label>
+          <input type="text" value={moduleName} onChange={(e) => setModuleName(e.target.value)} placeholder="e.g. Binary Numbers" className={field} />
         </div>
         <div>
-          <label style={labelStyle}>Curriculum</label>
-          <div style={{ display: "flex", gap: "4px", marginBottom: "10px", background: "rgba(255,255,255,0.05)", borderRadius: "8px", padding: "3px", width: "fit-content" }}>
+          <label className={label}>Description</label>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description of this module..." rows={3} className={`${field} resize-y`} />
+        </div>
+        <div>
+          <label className={label}>Banner Image</label>
+          {bannerPreview && (
+            <div className="mb-2.5 max-h-40 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={bannerPreview} alt="Banner preview" className="block h-40 w-full object-cover" />
+            </div>
+          )}
+          <button type="button" onClick={() => bannerInputRef.current?.click()} className={uploadButton}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            {bannerPreview ? "Change Banner" : "Upload Banner Image"} <span className="text-[11px] text-slate-500">(JPEG, PNG, WebP)</span>
+          </button>
+          <input ref={bannerInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={handleBannerChange} />
+        </div>
+        <div>
+          <label className={label}>Curriculum</label>
+          <div className="mb-2.5 flex w-fit gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
             {(["text", "pdf"] as CurriculumTab[]).map((tab) => (
-              <button key={tab} type="button" onClick={() => setCurriculumTab(tab)} style={{ padding: "6px 16px", borderRadius: "6px", border: "none", cursor: "pointer", fontSize: "12px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", background: curriculumTab === tab ? "rgba(99,102,241,0.8)" : "transparent", color: curriculumTab === tab ? "white" : "#64748b", transition: "all 0.2s" }}>
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setCurriculumTab(tab)}
+                className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
+                  curriculumTab === tab ? "bg-brand-600 text-white" : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
+                }`}
+              >
                 {tab === "text" ? "Text" : "PDF"}
               </button>
             ))}
           </div>
           {curriculumTab === "text" ? (
-            <textarea value={curriculumText} onChange={(e) => setCurriculumText(e.target.value)} placeholder="Enter curriculum topics, learning objectives, etc..." rows={5} style={{ ...inputStyle, resize: "vertical", fontFamily: "monospace", fontSize: "13px", lineHeight: "1.6" }} />
+            <textarea value={curriculumText} onChange={(e) => setCurriculumText(e.target.value)} placeholder="Topics covered in this module, one per line..." rows={5} className={`${field} resize-y font-mono text-[13px] leading-relaxed`} />
           ) : (
             <div>
-              {(curriculumFileName || curriculumPdfUrl) && <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 12px", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.2)", borderRadius: "6px", marginBottom: "8px", fontSize: "13px", color: "#86efac" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>{curriculumFileName || "PDF uploaded"}{curriculumPdfUrl && !curriculumFile && <a href={curriculumPdfUrl} target="_blank" rel="noopener noreferrer" style={{ marginLeft: "auto", color: "#60a5fa", fontSize: "11px", textDecoration: "underline" }}>View current</a>}</div>}
-              <button type="button" onClick={() => curriculumInputRef.current?.click()} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "9px 16px", background: "rgba(99,102,241,0.15)", border: "1px dashed rgba(99,102,241,0.4)", borderRadius: "8px", color: "#a5b4fc", fontSize: "13px", cursor: "pointer", fontWeight: 500 }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>{curriculumFileName ? "Replace PDF" : "Upload Curriculum PDF"}</button>
-              <input ref={curriculumInputRef} type="file" accept="application/pdf" style={{ display: "none" }} onChange={handleCurriculumPdfChange} />
+              {(curriculumFileName || curriculumPdfUrl) && (
+                <div className="mb-2 flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  {curriculumFileName || "PDF uploaded"}
+                  {curriculumPdfUrl && !curriculumFile && (
+                    <a href={curriculumPdfUrl} target="_blank" rel="noopener noreferrer" className="ml-auto text-[11px] text-brand-600 underline">
+                      View current
+                    </a>
+                  )}
+                </div>
+              )}
+              <button type="button" onClick={() => curriculumInputRef.current?.click()} className={uploadButton}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                {curriculumFileName ? "Replace PDF" : "Upload Curriculum PDF"}
+              </button>
+              <input ref={curriculumInputRef} type="file" accept="application/pdf" className="hidden" onChange={handleCurriculumPdfChange} />
             </div>
           )}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <label style={{ ...labelStyle, marginBottom: 0 }}>Status</label>
-          <button type="button" onClick={() => setStatus(status === "ACTIVE" ? "INACTIVE" : "ACTIVE")} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "5px 12px", borderRadius: "20px", border: "1px solid", cursor: "pointer", fontSize: "12px", fontWeight: 600, borderColor: status === "ACTIVE" ? "rgba(34,197,94,0.4)" : "rgba(239,68,68,0.4)", background: status === "ACTIVE" ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)", color: status === "ACTIVE" ? "#86efac" : "#f87171" }}><div style={{ width: "7px", height: "7px", borderRadius: "50%", background: status === "ACTIVE" ? "#22c55e" : "#ef4444" }} />{status}</button>
+        <div className="flex items-center gap-3">
+          <label className={`${label} mb-0`}>Status</label>
+          <button
+            type="button"
+            onClick={() => setStatus(status === "ACTIVE" ? "INACTIVE" : "ACTIVE")}
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+              status === "ACTIVE"
+                ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                : "border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            }`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${status === "ACTIVE" ? "bg-emerald-500" : "bg-slate-400"}`} />
+            {status === "ACTIVE" ? "Active" : "Inactive"}
+          </button>
         </div>
       </div>
-      <div style={{ display: "flex", gap: "8px", marginTop: "20px", paddingTop: "16px", borderTop: "1px solid rgba(255,255,255,0.06)", justifyContent: "flex-end" }}>
-        {isEditing && onDelete && module && <button type="button" onClick={() => onDelete(module.moduleId)} disabled={isSaving} style={{ padding: "9px 16px", borderRadius: "8px", border: "1px solid rgba(239,68,68,0.3)", background: "rgba(239,68,68,0.1)", color: "#f87171", fontSize: "13px", fontWeight: 600, cursor: "pointer", marginRight: "auto" }}>Delete Module</button>}
-        <button type="button" onClick={onCancel} disabled={isSaving} style={{ padding: "9px 16px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.12)", background: "transparent", color: "#94a3b8", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Cancel</button>
-        <button type="button" onClick={handleSave} disabled={isSaving} style={{ padding: "9px 20px", borderRadius: "8px", border: "none", background: isSaving ? "rgba(99,102,241,0.5)" : "linear-gradient(135deg,#6366f1,#8b5cf6)", color: "white", fontSize: "13px", fontWeight: 600, cursor: isSaving ? "not-allowed" : "pointer", boxShadow: isSaving ? "none" : "0 4px 12px rgba(99,102,241,0.4)" }}>{isSaving ? "Saving..." : isEditing ? "Save Changes" : "Add Module"}</button>
+      <div className="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+        {isEditing && onDelete && module && (
+          <button type="button" onClick={() => onDelete(module.moduleId)} disabled={isSaving} className="mr-auto rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-[13px] font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+            Delete Module
+          </button>
+        )}
+        <button type="button" onClick={onCancel} disabled={isSaving} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+          Cancel
+        </button>
+        <button type="button" onClick={handleSave} disabled={isSaving} className="rounded-lg bg-brand-600 px-5 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">
+          {isSaving ? "Saving..." : isEditing ? "Save Changes" : "Add Module"}
+        </button>
       </div>
 
       <ConfirmationModal

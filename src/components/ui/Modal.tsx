@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { XIcon } from "./Icons";
 
 export interface ModalProps {
@@ -10,6 +11,13 @@ export interface ModalProps {
   maxWidth?: "sm" | "md" | "lg" | "xl";
 }
 
+/**
+ * Open modals, innermost last. A modal can open another (e.g. "Edit offer" inside
+ * "Edit course"): Escape closes only the top one, and the page stays locked until
+ * the last one closes.
+ */
+const openModals: symbol[] = [];
+
 export function Modal({
   isOpen,
   onClose,
@@ -18,23 +26,31 @@ export function Modal({
   children,
   maxWidth = "md",
 }: ModalProps) {
+  // The latest onClose, so the effect below runs only when the modal opens or closes:
+  // re-running it on every render would move this modal back to the top of the stack
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const id = Symbol("modal");
+    openModals.push(id);
+    document.body.style.overflow = "hidden";
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
+      if (e.key === "Escape" && openModals[openModals.length - 1] === id) {
+        onCloseRef.current();
       }
     }
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    } else {
-      document.body.style.overflow = "unset";
-    }
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = "unset";
       window.removeEventListener("keydown", handleKeyDown);
+      const index = openModals.indexOf(id);
+      if (index !== -1) openModals.splice(index, 1);
+      if (openModals.length === 0) document.body.style.overflow = "unset";
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -45,7 +61,7 @@ export function Modal({
     xl: "max-w-xl",
   };
 
-  return (
+  const dialog = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-hidden">
       {/* Backdrop */}
       <div
@@ -84,4 +100,8 @@ export function Modal({
       </div>
     </div>
   );
+
+  // Rendered at the end of <body> so a modal opened inside a drawer or another modal is not
+  // clipped by (or positioned against) its parent's transform
+  return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }

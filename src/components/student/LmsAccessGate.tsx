@@ -6,6 +6,7 @@ import { fetchPaymentAccessStatusApi, StudentPaymentAccessStatus } from "@/lib/s
 import { LearningLoader } from "@/components/common/LearningLoader";
 import { LmsLockedScreen } from "./LmsLockedScreen";
 import { PaymentExtensionBanner } from "./PaymentExtensionBanner";
+import { PaymentDueBanner } from "./PaymentDueBanner";
 
 /** Pages a locked-out student must still be able to reach in order to pay their way back in */
 const UNLOCKED_PATHS = ["/student/payments"];
@@ -54,6 +55,9 @@ export function LmsAccessGate({ children }: { children: React.ReactNode }) {
   return (
     <>
       {status?.extensions && status.extensions.length > 0 && <PaymentExtensionBanner extensions={status.extensions} />}
+      {status?.upcomingInstallments && status.upcomingInstallments.length > 0 && (
+        <PaymentDueBanner items={status.upcomingInstallments} />
+      )}
       {children}
     </>
   );

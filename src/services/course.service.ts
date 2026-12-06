@@ -444,3 +444,26 @@ export async function notifyStudentsAboutFreeCourse(courseId: number): Promise<F
   );
   return response.data;
 }
+
+/**
+ * Add one extra session to a batch, outside its weekly schedule
+ * Calls POST /api/batches/:batchId/sessions
+ */
+export async function addExtraSession(
+  batchId: number,
+  input: { title: string; scheduledStartAt: string; scheduledEndAt: string; timezone: string }
+): Promise<CourseSession[]> {
+  const response = await apiRequest<ApiResponse<CourseSession[]>>(`/api/batches/${batchId}/sessions`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return response.data;
+}
+
+/**
+ * Remove a session that has not started yet
+ * Calls DELETE /api/sessions/:sessionId
+ */
+export async function deleteUpcomingSession(sessionId: number): Promise<void> {
+  await apiRequest(`/api/sessions/${sessionId}`, { method: "DELETE" });
+}

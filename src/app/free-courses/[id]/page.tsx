@@ -14,8 +14,15 @@ import {
   FreeCoursesChrome,
   formatSessionTime,
   isSessionLive,
-  safeExternalUrl,
 } from "@/components/public/FreeCoursesChrome";
+
+/** The class can be joined from 30 minutes before the start until 30 minutes after the end */
+function canJoinNow(session: { scheduledStartAt: string; scheduledEndAt: string }, now = Date.now()) {
+  return (
+    now >= new Date(session.scheduledStartAt).getTime() - 30 * 60 * 1000 &&
+    now <= new Date(session.scheduledEndAt).getTime() + 30 * 60 * 1000
+  );
+}
 
 /** Public, no-login page for one free course: overview, curriculum and live sessions to join */
 export default function FreeCourseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -186,7 +193,6 @@ export default function FreeCourseDetailPage({ params }: { params: Promise<{ id:
               <ul className="flex flex-col gap-2.5 m-0 p-0 list-none">
                 {course.upcomingSessions.map((session) => {
                   const { date, time } = formatSessionTime(session.scheduledStartAt, session.scheduledEndAt);
-                  const joinUrl = safeExternalUrl(session.liveUrl);
                   const live = isSessionLive(session);
                   return (
                     <li
@@ -203,17 +209,15 @@ export default function FreeCourseDetailPage({ params }: { params: Promise<{ id:
                           </span>
                           <span className="text-[11px] text-slate-500 block mt-0.5">{time}</span>
                         </div>
-                        {joinUrl ? (
-                          <a
-                            href={joinUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                        {canJoinNow(session) ? (
+                          <Link
+                            href={`/free-courses/${courseId}/live/${session.sessionId}`}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] text-white text-[11px] font-bold shrink-0 transition-colors"
                           >
                             <Video className="w-3.5 h-3.5" /> {live ? "Join now" : "Join"}
-                          </a>
+                          </Link>
                         ) : (
-                          <span className="text-[10px] text-slate-400 shrink-0">Link coming soon</span>
+                          <span className="text-[10px] text-slate-400 shrink-0">Opens 30 min before</span>
                         )}
                       </div>
                     </li>

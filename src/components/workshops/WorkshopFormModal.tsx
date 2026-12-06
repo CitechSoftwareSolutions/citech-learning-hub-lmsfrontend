@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { createWorkshop, updateWorkshop } from "@/services/workshop.service";
 import type { AdminWorkshop, WorkshopInput, WorkshopStatus } from "@/types/workshop.types";
 import { fromVenueDateTimeInput, toVenueDateTimeInput } from "./workshopDisplay";
+import { getLecturers, type Lecturer } from "@/services/live.service";
 
 const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com|wa\.me)\/\S+$/i;
 
@@ -30,11 +31,13 @@ interface FormState {
   totalSlots: string;
   status: WorkshopStatus;
   isFeatured: boolean;
+  liveRoomEnabled: boolean;
+  hostInstructorId: string;
 }
 
 function initialState(workshop?: AdminWorkshop | null): FormState {
   if (!workshop) {
-    return { title: "", description: "", startsAt: "", endsAt: "", venue: "", joinUrl: "", whatsappGroupUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
+    return { title: "", description: "", startsAt: "", endsAt: "", venue: "", joinUrl: "", whatsappGroupUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false, liveRoomEnabled: true, hostInstructorId: "" };
   }
   return {
     title: workshop.title,
@@ -48,6 +51,8 @@ function initialState(workshop?: AdminWorkshop | null): FormState {
     totalSlots: String(workshop.totalSlots),
     status: workshop.status,
     isFeatured: workshop.isFeatured,
+    liveRoomEnabled: Boolean(workshop.liveRoomEnabled),
+    hostInstructorId: workshop.hostInstructorId ? String(workshop.hostInstructorId) : "",
   };
 }
 
@@ -62,6 +67,13 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
   const [form, setForm] = useState<FormState>(() => initialState(workshop));
   const [errors, setErrors] = useState<Partial<Record<keyof FormState | "form", string>>>({});
   const [saving, setSaving] = useState(false);
+  const [lecturers, setLecturers] = useState<Lecturer[]>([]);
+
+  useEffect(() => {
+    getLecturers()
+      .then((list) => setLecturers(list.filter((l) => l.status === "ACTIVE")))
+      .catch(() => setLecturers([]));
+  }, []);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -105,6 +117,8 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
       totalSlots: Number(form.totalSlots),
       status: form.status,
       isFeatured: form.isFeatured,
+      liveRoomEnabled: form.liveRoomEnabled,
+      hostInstructorId: form.hostInstructorId ? Number(form.hostInstructorId) : null,
     };
     try {
       const saved = workshop ? await updateWorkshop(workshop.workshopId, input) : await createWorkshop(input);
@@ -178,6 +192,46 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
           error={errors.endsAt}
           helperText="Optional. A guest's session link stops working 30 minutes after this. Empty: 3 hours after the start."
         />
+
+        <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-3.5 space-y-3 dark:border-brand-900 dark:bg-brand-950/30">
+          <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.liveRoomEnabled}
+              onChange={(e) => set("liveRoomEnabled", e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/30"
+            />
+            <span>
+              <span className="font-semibold">Hold it in the CITECH live classroom</span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                Camera, microphone, chat and recording inside the LMS; no join link needed. Students with a seat join
+                from the LMS, website guests through the personal link in their confirmation email.
+              </span>
+            </span>
+          </label>
+          {form.liveRoomEnabled && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="workshop-host" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Host lecturer
+                </label>
+                <select
+                  id="workshop-host"
+                  value={form.hostInstructorId}
+                  onChange={(e) => set("hostInstructorId", e.target.value)}
+                  className="w-full text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg h-9.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                >
+                  <option value="">Admins only</option>
+                  {lecturers.map((l) => (
+                    <option key={l.instructorId} value={l.instructorId}>
+                      {l.fullName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
 
         <Input
           label="Join link (online workshops)"

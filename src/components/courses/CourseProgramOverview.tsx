@@ -36,12 +36,21 @@ export interface CourseOverviewMetadata {
   level: string;
 }
 
+/** How a course's classes are held: shown as "Mode of Delivery" */
+export const CLASS_MODES = ["Online", "Physical", "Hybrid"] as const;
+export type ClassMode = (typeof CLASS_MODES)[number];
+
+/** The class mode from saved delivery lines (older courses saved free text such as "Online access") */
+export function classModeFrom(lines: string[] | undefined | null): ClassMode {
+  const text = (lines || []).join(" ").toLowerCase();
+  if (text.includes("hybrid") || (/(online|virtual|zoom)/.test(text) && /(physical|in-person|in person|classroom|on-site|onsite)/.test(text))) return "Hybrid";
+  if (/(physical|in-person|in person|classroom|on-site|onsite)/.test(text)) return "Physical";
+  return "Online";
+}
+
 export function parseCourseOverviewMetadata(course: Pick<Course, "description">): CourseOverviewMetadata {
   const defaultInstructor = "CITECH Academy Faculty";
-  const defaultDeliveryModes: string[] = [
-    "Online access",
-    "Self-paced learning",
-  ];
+  const defaultDeliveryModes: string[] = ["Online"];
   const defaultApplicants: string[] = [
     "Students preparing for exams",
     "Professionals building new skills",
@@ -66,7 +75,7 @@ export function parseCourseOverviewMetadata(course: Pick<Course, "description">)
       return {
         synopsis: cleanSynopsis || "A structured programme combining live sessions, recordings, study materials and practice assessments to help learners reach their goals.",
         instructor: typeof meta.instructor === "string" ? meta.instructor : defaultInstructor,
-        deliveryModes: Array.isArray(meta.deliveryModes) && meta.deliveryModes.length > 0 ? (meta.deliveryModes as string[]) : defaultDeliveryModes,
+        deliveryModes: Array.isArray(meta.deliveryModes) && meta.deliveryModes.length > 0 ? [classModeFrom(meta.deliveryModes as string[])] : defaultDeliveryModes,
         whoCanApply: Array.isArray(meta.whoCanApply) && meta.whoCanApply.length > 0 ? (meta.whoCanApply as string[]) : defaultApplicants,
         level: typeof meta.level === "string" ? meta.level : defaultLevel,
       };
@@ -103,17 +112,17 @@ export function CourseProgramOverview({
   const isMultiModule = modulesList.length > 1;
   const singleModule = modulesList.length === 1 ? modulesList[0] : null;
 
-  // Extract curriculum topics
-  let curriculumTopics = DEFAULT_CURRICULUM_TOPICS;
-  if (singleModule?.curriculumText) {
-    const customLines = singleModule.curriculumText
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-    if (customLines.length > 0) {
-      curriculumTopics = customLines;
-    }
-  }
+  // The curriculum is the course's own content: its modules, in order. A course run as one
+  // unified module shows that module's curriculum topics (one per line) instead.
+  const orderedModules = [...modulesList]
+    .filter((m) => m.status !== "INACTIVE")
+    .sort((a, b) => a.moduleOrder - b.moduleOrder);
+  const singleModuleTopics = (singleModule?.curriculumText || "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  const curriculumTopics: string[] =
+    singleModule && singleModuleTopics.length > 0 ? singleModuleTopics : orderedModules.map((m) => m.moduleName);
 
   // Calculate duration in months
   const durationMonths = Math.max(1, Math.round(course.durationWeeks / 4));
@@ -286,6 +295,11 @@ export function CourseProgramOverview({
               </div>
             ) : (
               /* Text mode: 2-column checklist matching the reference screenshot */
+              curriculumTopics.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4 text-xs text-slate-500">
+                No curriculum yet. Add modules in the Modules tab and they appear here.
+              </p>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5 pt-1">
                 {curriculumTopics.map((topic, idx) => (
                   <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-800 dark:text-slate-200 font-semibold tracking-wide">
@@ -299,6 +313,7 @@ export function CourseProgramOverview({
                   </div>
                 ))}
               </div>
+              )
             )}
           </div>
         </div>
@@ -336,27 +351,6 @@ export function CourseProgramOverview({
               </div>
             </div>
 
-            {/* Payment Trust Footer */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-center space-y-2.5">
-              <span className="text-[11px] text-slate-400 dark:text-slate-400 font-medium block">
-                We're powered with
-              </span>
-              <div className="flex items-center justify-center gap-3">
-                {/* Commercial Bank Badge */}
-                <div className="px-2 py-1 rounded bg-[#00529b] text-white text-[10px] font-black tracking-wider uppercase">
-                  COMMERCIAL BANK
-                </div>
-                {/* VISA */}
-                <div className="px-2.5 py-0.5 rounded bg-[#1a1f71] text-white text-[12px] font-black italic tracking-tighter">
-                  VISA
-                </div>
-                {/* Mastercard Circles */}
-                <div className="flex items-center">
-                  <div className="w-4 h-4 rounded-full bg-[#eb001b] -mr-1.5" />
-                  <div className="w-4 h-4 rounded-full bg-[#f79e1b] opacity-90" />
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>

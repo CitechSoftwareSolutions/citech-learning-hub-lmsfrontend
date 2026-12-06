@@ -16,13 +16,9 @@ import { summarizeCoursePricing, DELIVERY_MODE_LABELS } from "../../utils/course
 import { FreeCourseSharePanel } from "./FreeCourseSharePanel";
 import { CoursePromotionBadges } from "./CoursePromotionBadges";
 import { currentCourseOffer, optionLabel } from "./courseOffer";
-import { CourseSessionList } from "./CourseSessionList";
-import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
+import { BatchScheduleManager } from "./BatchScheduleManager";
 import {
   getCourseById,
-  rescheduleSession,
-  updateSession,
-  generateBatchSchedule,
   createBatchExam,
   deleteExam,
 } from "../../services/course.service";
@@ -57,19 +53,6 @@ export function CourseDetailDrawer({
   const [currentTab, setCurrentTab] = useState<TabType>("overview");
   const [course, setCourse] = useState<Course | null>(initialCourse);
   const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null);
-
-  // Generate schedule modal state
-  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
-  const [scheduleValues, setScheduleValues] = useState<ScheduleBuilderValues>({
-    startDate: new Date().toISOString().split("T")[0],
-    academicWeeks: initialCourse?.durationWeeks || 12,
-    recurringDay: 6,
-    startTime: "18:00",
-    endTime: "20:00",
-    timezone: "Europe/London",
-    liveUrl: "",
-  });
-  const [isGeneratingSchedule, setIsGeneratingSchedule] = useState(false);
 
   // Add exam modal state
   const [addExamModalOpen, setAddExamModalOpen] = useState(false);
@@ -124,7 +107,6 @@ export function CourseDetailDrawer({
 
   const batches: BatchItem[] = course.batches || [];
   const selectedBatch = batches.find((b) => b.batchId === selectedBatchId) || batches[0];
-  const sessions: CourseSession[] = selectedBatch?.courseSessions || [];
   const exams: ExamItem[] = selectedBatch?.exams || [];
 
   const createdDate = course.createdAt
@@ -136,43 +118,6 @@ export function CourseDetailDrawer({
     : "Not recorded";
 
   const currency = course.currencyCode || null;
-
-  async function handleSessionReschedule(
-    sessionId: number,
-    data: { scheduledStartAt: string; scheduledEndAt: string; rescheduleReason?: string }
-  ) {
-    await rescheduleSession(sessionId, data);
-    if (course) await refreshCourse(course.courseId);
-    if (onCourseUpdated) onCourseUpdated();
-  }
-
-  async function handleSessionLiveUrl(sessionId: number, liveUrl: string | null) {
-    await updateSession(sessionId, { liveUrl });
-    if (course) await refreshCourse(course.courseId);
-    if (onCourseUpdated) onCourseUpdated();
-  }
-
-  async function handleGenerateScheduleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selectedBatch) return;
-    setIsGeneratingSchedule(true);
-    try {
-      await generateBatchSchedule(selectedBatch.batchId, {
-        startDate: scheduleValues.startDate,
-        academicWeeks: course ? course.durationWeeks : 12,
-        recurringDays: [scheduleValues.recurringDay],
-        startTime: scheduleValues.startTime,
-        endTime: scheduleValues.endTime,
-        timezone: scheduleValues.timezone,
-        liveUrl: scheduleValues.liveUrl || undefined,
-      });
-      setScheduleModalOpen(false);
-      if (course?.courseId) await refreshCourse(course.courseId);
-      if (onCourseUpdated) onCourseUpdated();
-    } finally {
-      setIsGeneratingSchedule(false);
-    }
-  }
 
   async function handleAddExamSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -492,14 +437,6 @@ export function CourseDetailDrawer({
                   </UISelect>
                 </div>
 
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setScheduleModalOpen(true)}
-                >
-                  {sessions.length > 0 ? "Regenerate Schedule" : "Generate Schedule"}
-                </Button>
               </div>
             ) : (
               <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl">
@@ -508,10 +445,16 @@ export function CourseDetailDrawer({
             )}
 
             {selectedBatch && (
-              <CourseSessionList
-                sessions={sessions}
-                onReschedule={handleSessionReschedule}
-                onUpdateLiveUrl={handleSessionLiveUrl}
+              <BatchScheduleManager
+                key={selectedBatch.batchId}
+                batchId={selectedBatch.batchId}
+                batchName={selectedBatch.batchName}
+                courseWeeks={course.durationWeeks || 12}
+                liveBasePath="/admin/live"
+                onChanged={() => {
+                  if (course) refreshCourse(course.courseId);
+                  if (onCourseUpdated) onCourseUpdated();
+                }}
               />
             )}
           </div>
@@ -637,34 +580,6 @@ export function CourseDetailDrawer({
       </div>
 
       {/* Schedule Generator Modal */}
-      <Modal
-        isOpen={scheduleModalOpen}
-        onClose={() => setScheduleModalOpen(false)}
-        title="Generate Batch Live Sessions"
-        subtitle={`Generate weekly calendar schedule for ${selectedBatch?.batchName}.`}
-        maxWidth="lg"
-      >
-        <form onSubmit={handleGenerateScheduleSubmit} className="flex flex-col gap-4">
-          <CourseScheduleBuilder
-            values={scheduleValues}
-            onChange={(u) => setScheduleValues((p) => ({ ...p, ...u }))}
-          />
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setScheduleModalOpen(false)}
-              disabled={isGeneratingSchedule}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" isLoading={isGeneratingSchedule}>
-              Commit Schedule
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
       {/* Schedule Exam Modal */}
       <Modal
         isOpen={addExamModalOpen}

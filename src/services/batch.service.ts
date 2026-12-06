@@ -45,9 +45,31 @@ export async function getBatchById(batchId: number): Promise<Batch> {
  * Create a new batch
  * Calls POST /api/batches
  */
+/** The next batch name for a course from its reference, e.g. PF-JAN-B01 (null when the course has none) */
+export async function suggestBatchName(courseId: number, startDate?: string): Promise<string | null> {
+  const qs = new URLSearchParams({ courseId: String(courseId), ...(startDate ? { startDate } : {}) });
+  const res = await apiRequest<{ success: boolean; data: { batchName: string | null } }>(`/api/batches/suggest-name?${qs}`);
+  return res.data?.batchName ?? null;
+}
+
 export async function createBatch(input: CreateBatchInput): Promise<Batch> {
   const response = await apiRequest<ApiResponse<Batch>>("/api/batches", {
     method: "POST",
+    body: JSON.stringify(input),
+  });
+  return response.data;
+}
+
+/**
+ * Edit a batch's details after it was created
+ * Calls PATCH /api/batches/:batchId
+ */
+export async function updateBatch(
+  batchId: number,
+  input: Partial<Pick<Batch, "batchName" | "batchType" | "startDate" | "endDate" | "capacity" | "accessStatus" | "status">>
+): Promise<Batch> {
+  const response = await apiRequest<ApiResponse<Batch>>(`/api/batches/${batchId}`, {
+    method: "PATCH",
     body: JSON.stringify(input),
   });
   return response.data;

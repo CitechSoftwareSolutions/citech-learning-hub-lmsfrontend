@@ -62,6 +62,8 @@ export interface StudentMaterial {
   externalUrl: string | null;
   /** Authorised backend path for managed files; null when not downloadable. */
   downloadPath: string | null;
+  /** PDFs and images open in the LMS viewer (also when download is switched off) */
+  viewPath?: string | null;
   isPaymentLocked: boolean;
   module: { moduleId: number; moduleName: string; moduleOrder: number } | null;
   course: { courseId: number; courseName: string } | null;

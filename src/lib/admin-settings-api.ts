@@ -59,6 +59,12 @@ export interface SystemSettings {
     enableReceiptGeneration: boolean;
     receiptHeader: string;
     receiptNotes: string;
+    /** Bank transfer: the academy's account, shown to everyone paying */
+    bankName?: string;
+    bankBranch?: string;
+    bankAccountName?: string;
+    bankAccountNumber?: string;
+    bankInstructions?: string;
   };
 }
 

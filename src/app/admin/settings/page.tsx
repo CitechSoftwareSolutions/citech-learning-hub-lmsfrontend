@@ -18,6 +18,7 @@ import {
   Save,
   Laptop,
   Globe,
+  Landmark,
   Mail,
   Phone,
   Calendar,
@@ -64,7 +65,7 @@ type SettingsTab =
   | "appearance"
   | "notifications"
   | "branding"
-  | "lms";
+  | "lms" | "bank";
 
 const ACCENT_COLORS = [
   { id: "blue", name: "CITECH Blue", hex: "#1d4ed8", bgClass: "bg-brand-600" },
@@ -254,6 +255,11 @@ export default function AdminSettingsPage() {
       enableReceiptGeneration: true,
       receiptHeader: "CITECH Academy - Official Fee Receipt",
       receiptNotes: "Thank you for your payment. Please retain this receipt for your records.",
+      bankName: "",
+      bankBranch: "",
+      bankAccountName: "",
+      bankAccountNumber: "",
+      bankInstructions: "",
     },
   });
   const [savingSystem, setSavingSystem] = useState(false);
@@ -681,6 +687,7 @@ export default function AdminSettingsPage() {
     { id: "notifications" as SettingsTab, label: "Notifications", icon: Bell, desc: "Alerts & event triggers" },
     { id: "branding" as SettingsTab, label: "Branding & Logo", icon: GraduationCap, desc: "Platform logo & headers" },
     { id: "lms" as SettingsTab, label: "Date & Time", icon: Globe, desc: "Timezone & date format" },
+    { id: "bank" as SettingsTab, label: "Bank Transfer", icon: Landmark, desc: "Account for student payments" },
   ];
 
   if (initialLoading) {
@@ -1985,6 +1992,66 @@ export default function AdminSettingsPage() {
                   >
                     {savingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                     <span>{savingSystem ? "Saving..." : "Save Date & Time Settings"}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {activeTab === "bank" && (
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Bank Transfer Details</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Every payment is made by bank transfer. These details are shown on the website and in the LMS when
+                  someone pays, and are included in the payment emails.
+                </p>
+              </div>
+              <form onSubmit={handleSaveSystemSettings} className="space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {(
+                    [
+                      ["bankName", "Bank", "e.g. Commercial Bank of Ceylon"],
+                      ["bankBranch", "Branch", "e.g. Colombo Fort"],
+                      ["bankAccountName", "Account name", "e.g. CITECH Academy (Pvt) Ltd"],
+                      ["bankAccountNumber", "Account number", "e.g. 1000 1234 5678"],
+                    ] as const
+                  ).map(([key, label, placeholder]) => (
+                    <label key={key} className="block">
+                      <span className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">{label}</span>
+                      <input
+                        value={(systemSettings.payment as Record<string, unknown>)[key] as string ?? ""}
+                        onChange={(e) =>
+                          setSystemSettings((prev) => ({ ...prev, payment: { ...prev.payment, [key]: e.target.value } }))
+                        }
+                        placeholder={placeholder}
+                        maxLength={120}
+                        className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <label className="block">
+                  <span className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Instructions (optional)</span>
+                  <textarea
+                    rows={3}
+                    value={systemSettings.payment.bankInstructions ?? ""}
+                    onChange={(e) =>
+                      setSystemSettings((prev) => ({ ...prev, payment: { ...prev.payment, bankInstructions: e.target.value } }))
+                    }
+                    maxLength={500}
+                    placeholder="e.g. Write your name and the payment reference on the slip, then upload a clear photo or PDF."
+                    className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                  />
+                </label>
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={savingSystem}
+                    className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-all shadow-md shadow-brand-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {savingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    <span>{savingSystem ? "Saving..." : "Save Bank Details"}</span>
                   </button>
                 </div>
               </form>

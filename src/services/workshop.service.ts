@@ -3,7 +3,6 @@ import type {
   AdminWorkshop,
   AdminWorkshopBooking,
   BookingFormInput,
-  CheckoutSession,
   WorkshopBooking,
   WorkshopBookingStatus,
   WorkshopInput,
@@ -164,20 +163,14 @@ export async function createStudentBooking(workshopId: number, form: BookingForm
   return res.data;
 }
 
-/** Calls POST /api/student-workshops/bookings/:reference/checkout */
-export async function startStudentCheckout(reference: string, returnUrl: string): Promise<CheckoutSession> {
-  const res = await apiRequest<Envelope<CheckoutSession>>(
-    `/api/student-workshops/bookings/${encodeURIComponent(reference)}/checkout`,
-    { method: "POST", body: JSON.stringify({ returnUrl }) }
-  );
-  return res.data;
-}
-
-/** Calls POST /api/student-workshops/bookings/:reference/verify */
-export async function verifyStudentBooking(reference: string): Promise<WorkshopBooking> {
+/** Calls POST /api/student-workshops/bookings/:reference/slip (multipart "slip"): the bank slip for a paid workshop */
+export async function uploadStudentWorkshopSlip(reference: string, file: File, note?: string): Promise<WorkshopBooking> {
+  const form = new FormData();
+  form.append("slip", file);
+  if (note?.trim()) form.append("note", note.trim());
   const res = await apiRequest<Envelope<WorkshopBooking>>(
-    `/api/student-workshops/bookings/${encodeURIComponent(reference)}/verify`,
-    { method: "POST" }
+    `/api/student-workshops/bookings/${encodeURIComponent(reference)}/slip`,
+    { method: "POST", body: form }
   );
   return res.data;
 }

@@ -38,6 +38,10 @@ export interface AdminWorkshop extends PublicWorkshop {
   /** Link to join an online workshop (admin only; candidates get it once their seat is confirmed) */
   joinUrl: string | null;
   whatsappGroupUrl?: string | null;
+  /** Held in the built-in live classroom */
+  liveRoomEnabled?: boolean;
+  /** Lecturer who hosts the live classroom */
+  hostInstructorId?: number | null;
   posterImageKey: string | null;
   createdAt: string;
   updatedAt: string;
@@ -59,6 +63,8 @@ export interface WorkshopInput {
   status?: WorkshopStatus;
   keepPublicAfterDate?: boolean;
   isFeatured?: boolean;
+  liveRoomEnabled?: boolean;
+  hostInstructorId?: number | null;
 }
 
 export interface AdminWorkshopBooking {
@@ -86,6 +92,8 @@ export interface AdminWorkshopBooking {
 export interface WorkshopBooking {
   reference: string;
   status: WorkshopBookingStatus;
+  /** The latest bank slip sent for it, if any */
+  slip?: { status: "PENDING" | "APPROVED" | "REJECTED"; uploadedAt: string; reviewNote: string | null } | null;
   source: WorkshopBookingSource;
   firstName: string;
   lastName: string | null;
@@ -98,6 +106,8 @@ export interface WorkshopBooking {
   createdAt: string;
   /** Link to join an online workshop; present only once the seat is paid */
   joinUrl?: string | null;
+  /** Paid seat in a live-classroom workshop: joined from the "Live Classes" page */
+  liveRoom?: boolean;
   workshop?: PublicWorkshop;
 }
 
@@ -108,8 +118,3 @@ export interface BookingFormInput {
   phone: string;
 }
 
-export interface CheckoutSession {
-  sessionId: string;
-  checkoutScriptUrl: string;
-  booking: WorkshopBooking;
-}

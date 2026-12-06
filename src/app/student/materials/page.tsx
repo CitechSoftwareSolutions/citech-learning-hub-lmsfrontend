@@ -9,6 +9,7 @@ import { CATEGORY_PILL_STYLES, ALL_PILL_STYLE } from "@/components/materials/mat
 import { formatWeekLabel } from "@/types/material.types";
 import { getCourseCoverUrl } from "@/utils/course";
 import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
+import { ProtectedMaterialViewer } from "@/components/materials/ProtectedMaterialViewer";
 import {
   FileText,
   FileType,
@@ -16,6 +17,7 @@ import {
   Link as LinkIcon,
   StickyNote,
   Download,
+  Eye,
   Lock,
   BookOpen,
   ChevronLeft,
@@ -213,6 +215,12 @@ export default function StudentMaterialsPage() {
 
   // The download endpoint needs the login token, which a plain link cannot
   // send, so the signed URL is fetched first and then navigated to.
+  const [viewing, setViewing] = useState<StudentMaterial | null>(null);
+  const openViewer = (material: StudentMaterial) => {
+    setViewing(material);
+    recordOpen(material);
+  };
+
   const handleOpen = async (material: StudentMaterial) => {
     if (!material.downloadPath) return;
     setOpeningId(material.materialId);
@@ -321,26 +329,33 @@ export default function StudentMaterialsPage() {
             </a>
           )}
 
+          {!isLocked && material.viewPath && (material.materialType === "PDF" || material.materialType === "IMAGE") && (
+            <button
+              type="button"
+              onClick={() => openViewer(material)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              View
+            </button>
+          )}
+
           {!isLocked && material.downloadPath && (
             <button
               type="button"
               onClick={() => handleOpen(material)}
               disabled={openingId === material.materialId}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90 transition-opacity disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-60 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              {openingId === material.materialId
-                ? "Opening..."
-                : material.materialType === "IMAGE"
-                  ? "View"
-                  : "Download"}
+              {openingId === material.materialId ? "Opening..." : "Download"}
             </button>
           )}
 
           {!isLocked && !material.allowDownload && !isText && !isLink && (
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
               <Lock className="w-3.5 h-3.5" />
-              Download disabled
+              {material.viewPath ? "View only" : "Download disabled"}
             </span>
           )}
         </div>
@@ -690,6 +705,14 @@ export default function StudentMaterialsPage() {
             </div>
           )}
         </>
+      )}
+      {viewing?.viewPath && (
+        <ProtectedMaterialViewer
+          viewPath={viewing.viewPath}
+          title={viewing.title}
+          kind={viewing.materialType === "IMAGE" ? "IMAGE" : "PDF"}
+          onClose={() => setViewing(null)}
+        />
       )}
     </div>
   );

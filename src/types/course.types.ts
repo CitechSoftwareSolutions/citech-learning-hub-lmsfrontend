@@ -49,6 +49,9 @@ export interface CourseSession {
   originalStartAt: string | null;
   originalEndAt: string | null;
   rescheduleReason: string | null;
+  /** When the lecturer pressed Start / End class */
+  actualStartAt?: string | null;
+  actualEndAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -108,6 +111,8 @@ export interface UpdateModuleInput {
 export interface Course {
   courseId: number;
   courseName: string;
+  /** Short reference used in batch names, e.g. PF */
+  courseCode?: string | null;
   description: string | null;
   price: number | string;
   durationWeeks: number;
@@ -148,6 +153,7 @@ export interface CourseFilters {
 }
 
 export interface CreateCourseInput {
+  courseCode?: string | null;
   courseName: string;
   description?: string | null;
   price?: number;
@@ -200,7 +206,9 @@ export interface CreateCourseInput {
 // ==========================================
 
 /** Derived from the clock on the server: SCHEDULED (not started), RUNNING, ENDED (past its end or ended early) */
-export type OfferStatus = "SCHEDULED" | "RUNNING" | "ENDED";
+export type OfferStatus = "SCHEDULED" | "RUNNING" | "FULL" | "ENDED";
+/** EARLY_BIRD runs until its end date; SEAT_LIMITED also stops once its seats are taken */
+export type OfferType = "EARLY_BIRD" | "SEAT_LIMITED";
 
 /** An offer as embedded in course list / detail responses (raw database row) */
 export interface CourseOfferRow {
@@ -210,6 +218,9 @@ export interface CourseOfferRow {
   startsAt: string;
   endsAt: string;
   cancelledAt: string | null;
+  offerType?: OfferType;
+  seatLimit?: number | null;
+  fullPaymentOnly?: boolean;
   prices: Array<{ format: CourseFormat; mode: DeliveryMode; offerPrice: number | string }>;
 }
 
@@ -222,6 +233,12 @@ export interface CourseOffer {
   endsAt: string;
   cancelledAt: string | null;
   status: OfferStatus;
+  offerType: OfferType;
+  seatLimit: number | null;
+  /** Students who paid at the offer price (seat-limited offers stop when this reaches seatLimit) */
+  seatsTaken: number;
+  /** Only students paying the whole fee at once get the offer price */
+  fullPaymentOnly: boolean;
   /** Students who registered at this offer's prices */
   enrollmentCount: number;
   createdAt: string;
@@ -241,12 +258,19 @@ export interface CourseOfferInput {
   startsAt?: string;
   endsAt: string;
   prices: Array<{ format: CourseFormat; mode: DeliveryMode; offerPrice: number }>;
+  offerType?: OfferType;
+  seatLimit?: number | null;
+  fullPaymentOnly?: boolean;
 }
 
 /** A running offer can only change its label and end date */
-export type RunningOfferUpdate = Pick<CourseOfferInput, "label"> & { endsAt?: string };
+export type RunningOfferUpdate = Pick<CourseOfferInput, "label" | "offerType" | "seatLimit" | "fullPaymentOnly"> & {
+  endsAt?: string;
+  prices?: CourseOfferInput["prices"];
+};
 
 export interface UpdateCourseInput {
+  courseCode?: string | null;
   courseName?: string;
   description?: string | null;
   price?: number;
@@ -315,7 +339,6 @@ export interface PublicFreeCourse {
     scheduledStartAt: string;
     scheduledEndAt: string;
     timezone: string;
-    liveUrl: string | null;
     status: CourseSessionStatus;
     batchName: string;
   }>;
@@ -329,6 +352,8 @@ export interface GenerateScheduleInput {
   endTime: string;
   timezone?: string;
   liveUrl?: string;
+  /** The batch already has sessions: replace the ones that have not started */
+  replaceUpcoming?: boolean;
 }
 
 export interface RescheduleSessionInput {

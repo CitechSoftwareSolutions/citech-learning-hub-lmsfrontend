@@ -17,7 +17,7 @@ import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
 import { formatCurrency } from "../../utils/currency";
-import { serializeCourseOverviewMetadata, DEFAULT_CURRICULUM_TOPICS } from "./CourseProgramOverview";
+import { serializeCourseOverviewMetadata, DEFAULT_CURRICULUM_TOPICS, CLASS_MODES, type ClassMode } from "./CourseProgramOverview";
 import { CoursePricingEditor } from "./CoursePricingEditor";
 import { CourseCoverPicker } from "./CourseCoverPicker";
 import { FreeCourseSharePanel } from "./FreeCourseSharePanel";
@@ -32,6 +32,8 @@ import {
 } from "./coursePricing";
 import { COURSE_FORMATS, COURSE_FORMAT_LABELS } from "../../utils/course";
 import { notifyStudentsAboutFreeCourse } from "../../services/course.service";
+import { setCourseLecturers } from "../../services/live.service";
+import { LecturerPicker } from "./LecturerPicker";
 import { CourseOfferEditor } from "./CourseOfferEditor";
 import {
   CourseOfferFormState,
@@ -68,11 +70,14 @@ export function CreateCourseModal({
 
   // STEP 1: Details
   const [courseName, setCourseName] = useState("");
+  const [courseCode, setCourseCode] = useState("");
   const [description, setDescription] = useState("");
   const [durationWeeks, setDurationWeeks] = useState<number | "">(12);
   const [status, setStatus] = useState<CourseStatus>("DRAFT");
   const [instructorName, setInstructorName] = useState("");
+  const [lecturerIds, setLecturerIds] = useState<number[]>([]);
   const [level, setLevel] = useState("Exam Prep");
+  const [classMode, setClassMode] = useState<ClassMode>("Online");
   const [moduleStructure, setModuleStructure] = useState<"single" | "modular">("single");
   const [singleCurriculumText, setSingleCurriculumText] = useState(
     "COURSE INTRODUCTION AND LEARNING OUTCOMES\nCORE CONCEPTS AND FOUNDATIONS\nKEY THEORIES AND PRINCIPLES\nAPPLYING KNOWLEDGE TO REAL-WORLD PROBLEMS\nCASE STUDIES AND WORKED EXAMPLES\nPRACTICAL SKILLS AND EXERCISES\nREVISION AND CONSOLIDATION\nEXAM TECHNIQUE AND PRACTICE PAPERS"
@@ -207,6 +212,7 @@ export function CreateCourseModal({
     setFinalExamTotalMarks(100);
     setFinalExamPassMarks(50);
     setInstructorName("");
+    setLecturerIds([]);
     setLevel("Exam Prep");
     setModuleStructure("single");
     setSingleCurriculumText(DEFAULT_CURRICULUM_TOPICS.join("\n"));
@@ -275,18 +281,6 @@ export function CreateCourseModal({
       }
       if (!scheduleValues.startDate) {
         errs.startDate = "Cohort start date is required.";
-      }
-      if (scheduleValues.liveUrl && scheduleValues.liveUrl.trim()) {
-        try {
-          const parsed = new URL(scheduleValues.liveUrl.trim());
-          if (parsed.protocol !== "https:") {
-            errs.liveUrl = "Live lesson URL must use secure https://";
-          } else if (parsed.username || parsed.password) {
-            errs.liveUrl = "URLs with embedded credentials or secrets are not permitted.";
-          }
-        } catch {
-          errs.liveUrl = "Please enter a valid secure HTTPS URL (e.g. https://zoom.us/j/123456789).";
-        }
       }
     }
 
@@ -441,7 +435,6 @@ export function CreateCourseModal({
             scheduledStartAt: sStart.toISOString(),
             scheduledEndAt: sEnd.toISOString(),
             timezone: scheduleValues.timezone,
-            liveUrl: scheduleValues.liveUrl?.trim() || null,
           });
         }
 
@@ -536,7 +529,7 @@ export function CreateCourseModal({
         const metadataTag = serializeCourseOverviewMetadata({
           instructor: instructorName.trim() || "CITECH Academy Faculty",
           level: level || "Exam Prep",
-          deliveryModes: ["Online access", "Self-paced learning"],
+          deliveryModes: [classMode],
           whoCanApply: [
             "Students preparing for exams",
             "Professionals building new skills",
@@ -550,6 +543,7 @@ export function CreateCourseModal({
         const created = await onSubmit(
           {
             courseName: courseName.trim(),
+            courseCode: courseCode.trim() || null,
             description: finalDescription,
             durationWeeks: Number(durationWeeks),
             price: fallbackPrice,
@@ -566,6 +560,14 @@ export function CreateCourseModal({
           },
           { file: coverFile }
         );
+
+        if (lecturerIds.length > 0) {
+          try {
+            await setCourseLecturers(created.courseId, lecturerIds);
+          } catch {
+            // The course is created; lecturers can be chosen again from Edit course
+          }
+        }
 
         if (!pricing.isFree) {
           handleClose();
@@ -747,6 +749,15 @@ export function CreateCourseModal({
               helperText="Title shown on the course card and website."
             />
 
+            <Input
+              label="Course reference"
+              placeholder="e.g. PF"
+              maxLength={10}
+              value={courseCode}
+              onChange={(e) => setCourseCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+              helperText="2 to 10 letters or digits. Used to name batches, e.g. PF-JAN-B01."
+            />
+
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 Description <span className="text-slate-400 dark:text-slate-500 font-normal">(Optional)</span>
@@ -791,12 +802,13 @@ export function CreateCourseModal({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <Input
-                label="Instructor"
-                placeholder="e.g. Alex Perera"
-                value={instructorName}
-                onChange={(e) => setInstructorName(e.target.value)}
-                helperText="Displayed prominently under program overview."
+              <LecturerPicker
+                value={lecturerIds}
+                onChange={(ids, names) => {
+                  setLecturerIds(ids);
+                  setInstructorName(names.join(", "));
+                }}
+                helperText="Registered lecturers. Shown under the program overview; they can run every batch's live classes."
               />
 
               <Select
@@ -811,6 +823,19 @@ export function CreateCourseModal({
                 <option value="Foundation">Foundation</option>
               </Select>
             </div>
+
+            <Select
+              label="Mode of Delivery"
+              value={classMode}
+              onChange={(e) => setClassMode(e.target.value as ClassMode)}
+              helperText="How the classes are held. Shown in the Course Overview and on the website."
+            >
+              {CLASS_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </Select>
 
             <CourseCoverPicker file={coverFile} onFileChange={setCoverFile} />
 

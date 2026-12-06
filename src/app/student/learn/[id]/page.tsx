@@ -33,6 +33,9 @@ import {
 } from 'lucide-react';
 import type Player from '@vimeo/player';
 import { vimeoEmbedUrl } from '@/lib/vimeo';
+import Hls from 'hls.js';
+import { authStorage } from '@/lib/auth-api';
+import { API_ORIGIN } from '@/services/api';
 
 const WATERMARK_ZONES = [
   { top: [8, 18], left: [6, 20] },    // Top-Left
@@ -275,6 +278,40 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   // The SDK reports through these refs so its listeners always call the latest handlers.
   const vimeoVideoId = data?.recording?.vimeo_video_id ?? null;
   const resumeAt = data?.recording?.watched_secs ?? 0;
+  const streamUrl = data?.recording?.stream_url ?? null;
+  const [streamError, setStreamError] = useState<string | null>(null);
+
+  // Encrypted recordings: hls.js feeds the same <video> (so the custom controls, watermark and
+  // progress saving all apply). The playlist and key requests carry the student's token in the
+  // Authorization header; the encrypted pieces come from short-lived storage links without it.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (loading || !streamUrl || !video) return;
+    if (!Hls.isSupported()) {
+      setStreamError('This browser cannot play protected videos. Please use an up-to-date Chrome, Edge, Firefox or Safari.');
+      return;
+    }
+    const hls = new Hls({
+      xhrSetup: (xhr, requestUrl) => {
+        if (requestUrl.startsWith(API_ORIGIN)) {
+          const token = authStorage.getAccessToken();
+          if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        }
+      },
+    });
+    hls.on(Hls.Events.ERROR, (_e, info) => {
+      if (!info.fatal) return;
+      const status = (info.response as { code?: number } | undefined)?.code;
+      if (status === 401) setStreamError('Your session has ended. Please sign in again to keep watching.');
+      else if (status === 403) setStreamError('This recording is locked.');
+      else if (info.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+      else if (info.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+      else setStreamError('The video could not be played.');
+    });
+    hls.loadSource(`${API_ORIGIN}${streamUrl}`);
+    hls.attachMedia(video);
+    return () => hls.destroy();
+  }, [loading, streamUrl]);
   const vimeoHandlersRef = useRef<{ onTime: (secs: number, total: number) => void; onEnded: () => void }>({
     onTime: () => {},
     onEnded: () => {},
@@ -413,7 +450,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   }
 
   const rec = data.recording;
-  const hasVideo = Boolean(vimeoVideoId || rec.file_url);
+  const hasVideo = Boolean(vimeoVideoId || rec.file_url || rec.stream_url);
   const totalSecs = duration || rec.duration_secs || 0;
   const playedPct = totalSecs > 0 ? Math.min(100, Math.max(0, (currentTime / totalSecs) * 100)) : 0;
   const studentName = data.watermark?.student_name || user?.fullName || 'Student';
@@ -507,10 +544,31 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                   aria-hidden="true"
                 />
               </>
-            ) : rec.file_url ? (
+            ) : rec.youtube_video_id ? (
+              <iframe
+                className="absolute inset-0 h-full w-full border-0"
+                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(rec.youtube_video_id)}?rel=0&modestbranding=1`}
+                title={rec.title}
+                allow="encrypted-media; fullscreen"
+                allowFullScreen
+              />
+            ) : rec.video_link_url ? (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-slate-300 p-8 text-center">
+                <Video className="w-12 h-12 text-slate-500" />
+                <p className="text-sm font-medium">This recording is on another site.</p>
+                <a
+                  href={rec.video_link_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white"
+                >
+                  Open the video
+                </a>
+              </div>
+            ) : rec.stream_url || rec.file_url ? (
               <video
                 ref={videoRef}
-                src={rec.file_url}
+                src={rec.stream_url ? undefined : rec.file_url}
                 poster={rec.thumbnail_url || ''}
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
@@ -524,6 +582,12 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
               <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-slate-400 p-8">
                 <Video className="w-12 h-12 text-slate-600" />
                 <p className="text-sm font-medium">Video file is currently not uploaded or is processing.</p>
+              </div>
+            )}
+
+            {streamError && (
+              <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/85 p-6 text-center text-sm text-white">
+                {streamError}
               </div>
             )}
 
