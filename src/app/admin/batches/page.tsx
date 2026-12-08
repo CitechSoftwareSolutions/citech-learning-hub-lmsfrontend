@@ -8,6 +8,7 @@ import { BatchCardsMobile } from "../../../components/batches/BatchCardsMobile";
 import { CreateBatchModal } from "../../../components/batches/CreateBatchModal";
 import { BatchDetailDrawer } from "../../../components/batches/BatchDetailDrawer";
 import { AssignStudentModal } from "../../../components/batches/AssignStudentModal";
+import { EditBatchModal } from "../../../components/batches/EditBatchModal";
 import { DeleteBatchModal } from "../../../components/batches/DeleteBatchModal";
 import { ToastContainer, ToastMessage } from "../../../components/ui/Toast";
 import { Button } from "../../../components/ui/Button";
@@ -49,6 +50,8 @@ export default function BatchManagementPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [detailDrawerBatch, setDetailDrawerBatch] = useState<Batch | null>(null);
   const [assignModalBatch, setAssignModalBatch] = useState<Batch | null>(null);
+  const [studentsVersion, setStudentsVersion] = useState(0);
+  const [editModalBatch, setEditModalBatch] = useState<Batch | null>(null);
   const [deleteModalBatch, setDeleteModalBatch] = useState<Batch | null>(null);
 
   // Bulk selection + bulk action states.
@@ -159,6 +162,7 @@ export default function BatchManagementPage() {
   async function handleAssignStudent(batchId: number, input: AssignStudentInput) {
     await assignStudentToBatch(batchId, input);
     addToast("success", `Student ${input.studentCode} has been enrolled in the batch.`, "Student Assigned");
+    setStudentsVersion((v) => v + 1);
     loadBatches();
   }
 
@@ -258,6 +262,7 @@ export default function BatchManagementPage() {
               isLoading={isLoading}
               onViewDetails={(b) => setDetailDrawerBatch(b)}
               onAssignStudent={(b) => setAssignModalBatch(b)}
+              onEditClick={(b) => setEditModalBatch(b)}
               onDeleteClick={(b) => setDeleteModalBatch(b)}
               onCreateClick={() => setIsCreateModalOpen(true)}
               isFiltering={isFiltering}
@@ -277,6 +282,7 @@ export default function BatchManagementPage() {
             batches={batches}
             onViewDetails={(b) => setDetailDrawerBatch(b)}
             onAssignStudent={(b) => setAssignModalBatch(b)}
+              onEditClick={(b) => setEditModalBatch(b)}
             onDeleteClick={(b) => setDeleteModalBatch(b)}
             selectable
             isSelected={selection.isSelected}
@@ -303,7 +309,19 @@ export default function BatchManagementPage() {
           setDetailDrawerBatch(b);
           setBatches((prev) => prev.map((x) => (x.batchId === b.batchId ? b : x)));
         }}
+        studentsVersion={studentsVersion}
+        onStudentsChanged={loadBatches}
         onToast={addToast}
+      />
+
+      <EditBatchModal
+        batch={editModalBatch}
+        onClose={() => setEditModalBatch(null)}
+        onSaved={() => {
+          setEditModalBatch(null);
+          addToast("success", "Batch details saved", "Batch updated");
+          loadBatches();
+        }}
       />
 
       <AssignStudentModal

@@ -6,6 +6,8 @@ import {
   EnrollmentResult,
   CourseSummary,
   ApiResponse,
+  BatchStudent,
+  UpdateBatchStudentInput,
 } from "../types/batch.types";
 import { apiRequest } from "./api";
 
@@ -66,7 +68,7 @@ export async function createBatch(input: CreateBatchInput): Promise<Batch> {
  */
 export async function updateBatch(
   batchId: number,
-  input: Partial<Pick<Batch, "batchName" | "batchType" | "startDate" | "endDate" | "capacity" | "accessStatus" | "status">>
+  input: Partial<Pick<Batch, "courseId" | "batchName" | "batchType" | "startDate" | "endDate" | "capacity" | "accessStatus" | "status">>
 ): Promise<Batch> {
   const response = await apiRequest<ApiResponse<Batch>>(`/api/batches/${batchId}`, {
     method: "PATCH",
@@ -115,6 +117,39 @@ export async function assignStudentToBatch(
     }
   );
   return response.data;
+}
+
+/**
+ * The students in a batch
+ * Calls GET /api/batches/:batchId/students
+ */
+export async function getBatchStudents(batchId: number): Promise<BatchStudent[]> {
+  const response = await apiRequest<ApiResponse<BatchStudent[]>>(`/api/batches/${batchId}/students`);
+  return response.data || [];
+}
+
+/**
+ * Change a student's status, access or team in a batch, or move them to another batch of the course
+ * Calls PATCH /api/batches/:batchId/students/:enrollmentId
+ */
+export async function updateBatchStudent(
+  batchId: number,
+  enrollmentId: number,
+  input: UpdateBatchStudentInput
+): Promise<EnrollmentResult> {
+  const response = await apiRequest<ApiResponse<EnrollmentResult>>(`/api/batches/${batchId}/students/${enrollmentId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return response.data;
+}
+
+/**
+ * Take a student out of a batch (only when they have no payments in it)
+ * Calls DELETE /api/batches/:batchId/students/:enrollmentId
+ */
+export async function removeBatchStudent(batchId: number, enrollmentId: number): Promise<void> {
+  await apiRequest(`/api/batches/${batchId}/students/${enrollmentId}`, { method: "DELETE" });
 }
 
 /**

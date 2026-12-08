@@ -11,6 +11,7 @@ import {
   BookOpen,
   Layers,
   Users,
+  Pencil,
 } from "lucide-react";
 
 interface BatchTableProps {
@@ -19,6 +20,7 @@ interface BatchTableProps {
   onViewDetails: (batch: Batch) => void;
   onAssignStudent: (batch: Batch) => void;
   onDeleteClick: (batch: Batch) => void;
+  onEditClick: (batch: Batch) => void;
   onCreateClick: () => void;
   isFiltering: boolean;
   /**
@@ -39,6 +41,7 @@ export function BatchTable({
   onViewDetails,
   onAssignStudent,
   onDeleteClick,
+  onEditClick,
   onCreateClick,
   isFiltering,
   selectable = false,
@@ -111,10 +114,10 @@ export function BatchTable({
               <th className="py-3 px-3.5 min-w-[200px]">Batch & Course</th>
               <th className="py-3 px-3.5 min-w-[120px] whitespace-nowrap">Type</th>
               <th className="py-3 px-3.5 min-w-[160px] whitespace-nowrap">Timeline</th>
-              <th className="py-3 px-3.5 min-w-[110px] whitespace-nowrap">Capacity</th>
+              <th className="py-3 px-3.5 min-w-[110px] whitespace-nowrap">Students</th>
               <th className="py-3 px-3.5 w-24 whitespace-nowrap">Access</th>
               <th className="py-3 px-3.5 w-24 whitespace-nowrap">Status</th>
-              <th className="py-3 px-4 w-28 text-right whitespace-nowrap">Actions</th>
+              <th className="py-3 px-4 w-44 text-right whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -183,7 +186,15 @@ export function BatchTable({
                   <td className="py-3 px-3.5 whitespace-nowrap">
                     <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
                       <Users className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                      <span>{batch.capacity} Students</span>
+                      <span>
+                        {batch._count ? (
+                          <>
+                            <b className="text-slate-900 dark:text-white">{batch._count.enrollments}</b> / {batch.capacity}
+                          </>
+                        ) : (
+                          `${batch.capacity} places`
+                        )}
+                      </span>
                     </div>
                   </td>
 
@@ -214,15 +225,27 @@ export function BatchTable({
                         <UserPlus className="w-4 h-4" />
                       </button>
 
-                      {/* View Details Drawer */}
+                      {/* Students & details drawer */}
                       <button
                         type="button"
                         onClick={() => onViewDetails(batch)}
-                        title="View batch details"
-                        aria-label={`View details for ${batch.batchName}`}
+                        title="See and manage the students in this batch"
+                        aria-label={`Students of ${batch.batchName}`}
+                        className="px-2 py-1 flex items-center gap-1 text-[11px] font-semibold text-primary rounded-lg bg-primary/10 hover:bg-primary/20 transition-colors cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Students
+                      </button>
+
+                      {/* Edit batch */}
+                      <button
+                        type="button"
+                        onClick={() => onEditClick(batch)}
+                        title="Edit batch"
+                        aria-label={`Edit ${batch.batchName}`}
                         className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       >
-                        <Eye className="w-4 h-4" />
+                        <Pencil className="w-4 h-4" />
                       </button>
 
                       {/* Delete Batch Action */}

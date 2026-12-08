@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { EditBatchModal } from "./EditBatchModal";
+import { BatchStudentsPanel } from "./BatchStudentsPanel";
 import { BatchScheduleManager } from "../courses/BatchScheduleManager";
 import { Batch } from "../../types/batch.types";
 import { updateBatchGroupLink, sendBatchGroupLink } from "../../services/batch.service";
@@ -11,7 +12,6 @@ import { formatBatchDate, calculateBatchDuration } from "../../utils/date";
 import {
   CalendarIcon,
   BookOpenIcon,
-  UsersIcon,
   UserPlusIcon,
   Trash2Icon,
   ClockIcon,
@@ -26,6 +26,10 @@ interface BatchDetailDrawerProps {
   onDeleteClick: (batch: Batch) => void;
   /** The batch changed (its WhatsApp link was saved): show the saved version */
   onBatchUpdated: (batch: Batch) => void;
+  /** Bump to reload the students list (after a student was assigned) */
+  studentsVersion?: number;
+  /** Students were removed or moved: refresh the batch list's counts */
+  onStudentsChanged?: () => void;
   onToast: (type: "success" | "error", message: string, title?: string) => void;
 }
 
@@ -36,6 +40,8 @@ export function BatchDetailDrawer({
   onAssignClick,
   onDeleteClick,
   onBatchUpdated,
+  studentsVersion = 0,
+  onStudentsChanged,
   onToast,
 }: BatchDetailDrawerProps) {
   const [editing, setEditing] = useState(false);
@@ -83,13 +89,10 @@ export function BatchDetailDrawer({
             <Button
               variant="primary"
               size="sm"
-              onClick={() => {
-                onClose();
-                onAssignClick(batch);
-              }}
+              onClick={() => onAssignClick(batch)}
               leftIcon={<UserPlusIcon className="w-4 h-4" />}
             >
-              Assign Student
+              Add Student
             </Button>
           </div>
         </div>
@@ -119,10 +122,18 @@ export function BatchDetailDrawer({
           <div>
             <span className="text-[11px] text-slate-400 font-medium block">Capacity</span>
             <span className="text-xs font-semibold text-slate-900 dark:text-white mt-1 block">
-              {batch.capacity} Students
+              {batch._count ? `${batch._count.enrollments} / ${batch.capacity}` : batch.capacity} Students
             </span>
           </div>
         </div>
+
+        <BatchStudentsPanel
+          batch={batch}
+          version={studentsVersion}
+          onAssignClick={() => onAssignClick(batch)}
+          onChanged={() => onStudentsChanged?.()}
+          onToast={onToast}
+        />
 
         {/* Schedule & Academic Timeline Section */}
         <div className="space-y-3">
@@ -207,17 +218,6 @@ export function BatchDetailDrawer({
           onSend={() => sendBatchGroupLink(batch.batchId)}
           onToast={onToast}
         />
-
-        {/* Enrollment Management Notice */}
-        <div className="p-4 bg-white dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-xl flex items-start gap-3">
-          <UsersIcon className="w-5 h-5 text-brand-700 dark:text-brand-400 shrink-0 mt-0.5" />
-          <div className="text-xs">
-            <span className="font-semibold text-slate-900 dark:text-white block">Student Assignments</span>
-            <p className="text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Administrators can enroll candidates by student ID directly into this batch using the &ldquo;Assign Student&rdquo; action above.
-            </p>
-          </div>
-        </div>
       </div>
       <EditBatchModal
         batch={editing ? batch : null}

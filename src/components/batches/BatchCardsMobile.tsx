@@ -3,13 +3,14 @@ import { Batch } from "../../types/batch.types";
 import { BatchStatusBadge, AccessStatusBadge, BatchTypeBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { formatBatchTimeline } from "../../utils/date";
-import { UserPlusIcon, EyeIcon, Trash2Icon, CalendarIcon, BookOpenIcon, UsersIcon } from "../ui/Icons";
+import { UserPlusIcon, EyeIcon, Trash2Icon, CalendarIcon, BookOpenIcon, UsersIcon, EditIcon } from "../ui/Icons";
 
 interface BatchCardsMobileProps {
   batches: Batch[];
   onViewDetails: (batch: Batch) => void;
   onAssignStudent: (batch: Batch) => void;
   onDeleteClick: (batch: Batch) => void;
+  onEditClick: (batch: Batch) => void;
   /** Optional: omitting these renders the cards exactly as before. */
   selectable?: boolean;
   isSelected?: (batchId: number) => boolean;
@@ -21,6 +22,7 @@ export function BatchCardsMobile({
   onViewDetails,
   onAssignStudent,
   onDeleteClick,
+  onEditClick,
   selectable = false,
   isSelected,
   onToggleSelect,
@@ -82,10 +84,10 @@ export function BatchCardsMobile({
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 text-[11px] block">Capacity</span>
+                <span className="text-slate-400 text-[11px] block">Students</span>
                 <span className="text-slate-700 font-medium flex items-center gap-1 mt-0.5">
                   <UsersIcon className="w-3.5 h-3.5 text-slate-400" />
-                  {batch.capacity} Students
+                  {batch._count ? `${batch._count.enrollments} / ${batch.capacity}` : `${batch.capacity} places`}
                 </span>
               </div>
             </div>
@@ -109,7 +111,15 @@ export function BatchCardsMobile({
                 onClick={() => onViewDetails(batch)}
                 leftIcon={<EyeIcon className="w-3.5 h-3.5" />}
               >
-                Details
+                Students
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onEditClick(batch)}
+                leftIcon={<EditIcon className="w-3.5 h-3.5" />}
+              >
+                Edit
               </Button>
               <Button
                 variant="ghost"

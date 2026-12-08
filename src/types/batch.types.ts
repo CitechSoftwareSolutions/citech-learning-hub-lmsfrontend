@@ -24,6 +24,8 @@ export interface Batch {
   whatsappGroupUrl?: string | null;
   createdAt: string;
   course?: CourseSummary;
+  /** Students taking a place in the batch (active or suspended) */
+  _count?: { enrollments: number };
 }
 
 export interface BatchFilters {
@@ -74,4 +76,31 @@ export interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
+}
+
+export type StudentTeamValue = "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
+
+/** A student in a batch, as the batch drawer lists them */
+export interface BatchStudent {
+  enrollmentId: number;
+  enrolledAt: string;
+  status: EnrollmentStatus;
+  accessStatus: AccessStatus;
+  team: StudentTeamValue;
+  studentId: number;
+  studentCode: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  accountStatus: string;
+  /** Has payments in this batch: cannot be removed, only moved or suspended */
+  hasPayments: boolean;
+}
+
+export interface UpdateBatchStudentInput {
+  status?: EnrollmentStatus;
+  accessStatus?: AccessStatus;
+  team?: StudentTeamValue;
+  /** Move the student to this batch (same course) */
+  targetBatchId?: number;
 }
