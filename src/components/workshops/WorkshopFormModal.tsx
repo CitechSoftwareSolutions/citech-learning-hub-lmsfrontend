@@ -312,7 +312,7 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
         </label>
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-          Published workshops appear on citech.example and in the student portal until their date has passed, unless
+          Published workshops appear on the website and in the student portal until their date has passed, unless
           you choose &ldquo;Make public again&rdquo; on the workshop page. Closed
           workshops stay visible here with their bookings but take no new ones.
         </p>

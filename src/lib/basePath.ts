@@ -1,5 +1,5 @@
 /**
- * The path the LMS is served under, e.g. "/lms" when it runs at learn.citech.live/lms.
+ * The path the LMS is served under, e.g. "/lms" when it runs at www.citechlearninghub.com/lms.
  * Set NEXT_PUBLIC_BASE_PATH at build time; empty means the site root.
  *
  * Next.js adds it to <Link>, router.push and its own assets by itself. Use withBasePath for
@@ -13,7 +13,7 @@ export function withBasePath(path: string): string {
   return `${BASE_PATH}${path}`;
 }
 
-/** Address of the LMS home in this browser, e.g. https://learn.citech.live/lms */
+/** Address of the LMS home in this browser, e.g. https://www.citechlearninghub.com/lms */
 export function lmsOrigin(): string {
   return typeof window !== "undefined" ? `${window.location.origin}${BASE_PATH}` : BASE_PATH;
 }

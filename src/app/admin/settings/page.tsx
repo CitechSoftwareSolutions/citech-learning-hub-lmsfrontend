@@ -232,7 +232,7 @@ export default function AdminSettingsPage() {
     general: {
       lmsName: "CITECH LMS",
       organizationName: "CITECH Learning Hub",
-      contactEmail: "support@citech.example",
+      contactEmail: "info@citechlearninghub.com",
       contactPhone: "+94 11 234 5678",
       timezone: "Asia/Colombo (GMT+05:30)",
       dateFormat: "DD/MM/YYYY",

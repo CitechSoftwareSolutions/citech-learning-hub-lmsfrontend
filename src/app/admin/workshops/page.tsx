@@ -89,7 +89,7 @@ export default function AdminWorkshopsPage() {
             <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Workshops</h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Workshops (online or in person) that candidates book a seat for on citech.example or in the student portal. Seats are
+            Workshops (online or in person) that candidates book a seat for on the website or in the student portal. Seats are
             numbered in payment order and confirmed by email.
           </p>
         </div>
