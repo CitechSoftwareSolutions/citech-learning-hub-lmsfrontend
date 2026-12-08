@@ -64,7 +64,7 @@ function EditCourseModalForm({
   const [courseName, setCourseName] = useState(course.courseName || "");
   const [courseCode, setCourseCode] = useState(course.courseCode || "");
   const [description, setDescription] = useState(initialMeta.synopsis || "");
-  const [instructorName, setInstructorName] = useState(initialMeta.instructor || "CITECH Academy Faculty");
+  const [instructorName, setInstructorName] = useState(initialMeta.instructor || "CITECH Learning Hub Faculty");
   // Registered lecturers who teach the course (they can host every batch's live classes)
   const [lecturerIds, setLecturerIds] = useState<number[]>([]);
   const [lecturersLoaded, setLecturersLoaded] = useState(false);
@@ -180,7 +180,7 @@ function EditCourseModalForm({
       // It must always be re-serialized on save, otherwise the instructor, level,
       // delivery modes and eligibility list are silently dropped from the course.
       const metaTag = serializeCourseOverviewMetadata({
-        instructor: instructorName.trim() || "CITECH Academy Faculty",
+        instructor: instructorName.trim() || "CITECH Learning Hub Faculty",
         level: level || "Exam Prep",
         deliveryModes: [classMode],
         whoCanApply: whoCanApplyLines.length > 0 ? whoCanApplyLines : initialMeta.whoCanApply,

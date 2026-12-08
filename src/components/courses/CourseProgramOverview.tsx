@@ -49,7 +49,7 @@ export function classModeFrom(lines: string[] | undefined | null): ClassMode {
 }
 
 export function parseCourseOverviewMetadata(course: Pick<Course, "description">): CourseOverviewMetadata {
-  const defaultInstructor = "CITECH Academy Faculty";
+  const defaultInstructor = "CITECH Learning Hub Faculty";
   const defaultDeliveryModes: string[] = ["Online"];
   const defaultApplicants: string[] = [
     "Students preparing for exams",

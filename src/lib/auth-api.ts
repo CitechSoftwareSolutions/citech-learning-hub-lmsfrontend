@@ -520,7 +520,7 @@ export async function fetchPublicBrandingApi(): Promise<PublicBrandingData> {
   return {
     logoUrl: typeof window !== "undefined" ? localStorage.getItem("citech_lms_logo") : null,
     portalTitle: "CITECH LMS",
-    loginTagline: "CITECH Academy",
+    loginTagline: "CITECH Learning Hub",
     lmsName: "CITECH LMS",
     primaryAccent: "blue",
   };

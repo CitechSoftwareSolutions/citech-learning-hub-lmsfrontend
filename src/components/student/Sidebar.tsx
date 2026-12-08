@@ -266,7 +266,7 @@ export const StudentSidebar: React.FC<StudentSidebarProps> = ({
                       Student
                     </span>
                   </span>
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500">CITECH Academy</span>
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500">CITECH Learning Hub</span>
                 </div>
               </div>
               <button

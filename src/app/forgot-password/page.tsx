@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { forgotPasswordApi, verifyOtpApi, resetPasswordApi } from "@/lib/auth-api";
 
+import { withBasePath } from "@/lib/basePath";
 type Step = "EMAIL" | "OTP" | "PASSWORD" | "SUCCESS";
 
 export default function ForgotPasswordPage() {
@@ -162,8 +163,8 @@ export default function ForgotPasswordPage() {
         <div className="flex flex-col items-center justify-center mb-4">
           <div className="w-20 h-20 relative flex items-center justify-center">
             <img
-              src={logoUrl || "/logo.png"}
-              alt="CITECH Academy"
+              src={logoUrl || withBasePath("/logo.png")}
+              alt="CITECH Learning Hub"
               className="w-full h-full object-contain"
             />
           </div>

@@ -16,8 +16,8 @@ export function FreeCoursesChrome({ children }: { children: React.ReactNode }) {
               <Gift className="w-4 h-4" />
             </span>
             <span className="flex flex-col leading-tight min-w-0">
-              <span className="text-sm font-bold text-slate-900 truncate">CITECH Academy</span>
-              <span className="text-[10px] text-slate-500 truncate">CITECH Academy · Free Courses</span>
+              <span className="text-sm font-bold text-slate-900 truncate">CITECH Learning Hub</span>
+              <span className="text-[10px] text-slate-500 truncate">CITECH Learning Hub · Free Courses</span>
             </span>
           </Link>
           <Link

@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CITECH LMS — CITECH Academy",
+  title: "CITECH LMS — CITECH Learning Hub",
   description:
     "Learning management portal for courses, workshops and practice questions.",
   icons: {

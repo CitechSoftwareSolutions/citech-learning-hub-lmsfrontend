@@ -21,7 +21,7 @@ jobs:
     env:
       NEXT_PUBLIC_API_URL: http://localhost:5000/api
       NEXT_PUBLIC_APP_NAME: "CITECH LMS"
-      NEXT_PUBLIC_APP_SUBTITLE: "CITECH Academy"
+      NEXT_PUBLIC_APP_SUBTITLE: "CITECH Learning Hub"
     steps:
       - uses: actions/checkout@v4
 

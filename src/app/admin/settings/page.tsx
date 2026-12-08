@@ -231,7 +231,7 @@ export default function AdminSettingsPage() {
   const [systemSettings, setSystemSettings] = useState<SystemSettings>({
     general: {
       lmsName: "CITECH LMS",
-      organizationName: "CITECH Academy",
+      organizationName: "CITECH Learning Hub",
       contactEmail: "support@citech.example",
       contactPhone: "+94 11 234 5678",
       timezone: "Asia/Colombo (GMT+05:30)",
@@ -253,7 +253,7 @@ export default function AdminSettingsPage() {
       overdueGraceDays: 7,
       enableOverdueAlerts: true,
       enableReceiptGeneration: true,
-      receiptHeader: "CITECH Academy - Official Fee Receipt",
+      receiptHeader: "CITECH Learning Hub - Official Fee Receipt",
       receiptNotes: "Thank you for your payment. Please retain this receipt for your records.",
       bankName: "",
       bankBranch: "",
@@ -1611,7 +1611,7 @@ export default function AdminSettingsPage() {
                           </span>
                         </span>
                         <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-none">
-                          {systemSettings.general.organizationName || "CITECH Academy"}
+                          {systemSettings.general.organizationName || "CITECH Learning Hub"}
                         </span>
                       </div>
                     </div>
@@ -1645,7 +1645,7 @@ export default function AdminSettingsPage() {
                           general: { ...systemSettings.general, organizationName: e.target.value },
                         })
                       }
-                      placeholder="CITECH Academy"
+                      placeholder="CITECH Learning Hub"
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:border-brand-600 focus:outline-hidden"
                     />
                   </div>
@@ -2013,7 +2013,7 @@ export default function AdminSettingsPage() {
                     [
                       ["bankName", "Bank", "e.g. Commercial Bank of Ceylon"],
                       ["bankBranch", "Branch", "e.g. Colombo Fort"],
-                      ["bankAccountName", "Account name", "e.g. CITECH Academy (Pvt) Ltd"],
+                      ["bankAccountName", "Account name", "e.g. CITECH Learning Hub (Pvt) Ltd"],
                       ["bankAccountNumber", "Account number", "e.g. 1000 1234 5678"],
                     ] as const
                   ).map(([key, label, placeholder]) => (

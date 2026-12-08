@@ -147,7 +147,7 @@ export function CoursePricingEditor({
                             id={`${idPrefix}-physical-venue`}
                             rows={2}
                             maxLength={MAX_VENUE_LENGTH}
-                            placeholder={"e.g. Lecture Hall 2, CITECH Academy\n12 Main Street, Colombo 07"}
+                            placeholder={"e.g. Lecture Hall 2, CITECH Learning Hub\n12 Main Street, Colombo 07"}
                             value={value.physicalVenue}
                             onChange={(e) => onChange({ ...value, physicalVenue: e.target.value })}
                             className={`w-full text-xs rounded-lg border bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-500 ${

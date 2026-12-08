@@ -527,7 +527,7 @@ export function CreateCourseModal({
         }
 
         const metadataTag = serializeCourseOverviewMetadata({
-          instructor: instructorName.trim() || "CITECH Academy Faculty",
+          instructor: instructorName.trim() || "CITECH Learning Hub Faculty",
           level: level || "Exam Prep",
           deliveryModes: [classMode],
           whoCanApply: [

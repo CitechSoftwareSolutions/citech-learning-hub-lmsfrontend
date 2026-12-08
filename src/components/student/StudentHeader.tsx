@@ -130,7 +130,7 @@ export function StudentHeader({ onToggleMobileMenu, isMobileMenuOpen }: StudentH
                 </span>
               </span>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-none mt-0.5">
-                CITECH Academy
+                CITECH Learning Hub
               </span>
             </div>
           </Link>
