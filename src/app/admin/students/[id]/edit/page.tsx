@@ -847,7 +847,7 @@ export default function AdminEditStudentPage({
                       <div>
                         <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Tuition Fee</span>
                         <span className="font-semibold text-primary">
-                          {formatCurrency(course?.price, course?.currencyCode)}
+                          {formatCurrency(enrollment.priceDue ?? course?.price, course?.currencyCode)}
                         </span>
                       </div>
                       <div>

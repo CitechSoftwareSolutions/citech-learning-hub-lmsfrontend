@@ -29,6 +29,7 @@ export interface StudentCoursePayments {
   courseId: number | null;
   courseName: string;
   batchName: string | null;
+  /** What the student owes for the course: their offer price when it applies, else the main price */
   coursePrice: number;
   payments: StudentPaymentItem[];
   installments: StudentInstallmentItem[];
@@ -63,6 +64,8 @@ interface RawInstallment {
 
 interface RawEnrollment {
   enrollmentId: number;
+  /** What this student owes for the course (offer price when it applies), from the server */
+  priceDue?: number | string | null;
   batch?: {
     batchName?: string | null;
     courseId?: number | null;
@@ -88,7 +91,7 @@ function mapEnrollment(raw: RawEnrollment): StudentCoursePayments {
     courseId: course?.courseId ?? raw.batch?.courseId ?? null,
     courseName: course?.courseName?.trim() || "Course",
     batchName: raw.batch?.batchName ?? null,
-    coursePrice: toNumber(course?.price),
+    coursePrice: raw.priceDue !== undefined && raw.priceDue !== null ? toNumber(raw.priceDue) : toNumber(course?.price),
     payments: (raw.payments ?? [])
       .map((p) => ({
         paymentId: p.paymentId,

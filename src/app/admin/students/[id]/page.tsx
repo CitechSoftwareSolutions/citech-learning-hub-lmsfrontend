@@ -259,8 +259,8 @@ export default function AdminViewStudentDetailPage({
       const sumInst = curr.paymentInstallments.reduce((sum, inst) => sum + (Number(inst.amountDue) || 0), 0);
       if (sumInst > 0) return acc + sumInst;
     }
-    // 3. Fallback to standard course curriculum price
-    const p = Number(curr.batch?.course?.price || 0);
+    // 3. Fallback to the student's own price (offer price when it applies), else the course price
+    const p = Number(curr.priceDue ?? curr.batch?.course?.price ?? 0);
     return acc + (isNaN(p) ? 0 : p);
   }, 0);
 
@@ -699,7 +699,7 @@ export default function AdminViewStudentDetailPage({
                         <div>
                           <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Tuition Fee</span>
                           <span className="font-semibold text-primary">
-                            {formatCurrency(course?.price, course?.currencyCode || primaryCurrency)}
+                            {formatCurrency(enrollment.priceDue ?? course?.price, course?.currencyCode || primaryCurrency)}
                           </span>
                         </div>
                         <div>

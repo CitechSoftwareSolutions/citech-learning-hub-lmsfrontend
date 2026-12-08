@@ -11,6 +11,7 @@ export type StudentRecordingItem = {
   duration_label: string;
   module_id: number;
   module_name: string;
+  course_id?: number | null;
   course_name: string;
   category: string;
   watched_pct: number;
@@ -21,7 +22,18 @@ export type StudentRecordingItem = {
   uploaded_at?: string;
 };
 
+/** A course the student is enrolled in, with how many recordings it has */
+export type StudentRecordingCourse = {
+  course_id: number;
+  course_name: string;
+  cover_image_key: string | null;
+  duration_weeks: number | null;
+  batch_name: string;
+  recording_count: number;
+};
+
 export type StudentRecordingsResponse = {
+  courses?: StudentRecordingCourse[];
   student_name: string;
   student_code: string;
   student_id?: string | number;

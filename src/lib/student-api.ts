@@ -73,6 +73,8 @@ export interface EnrollmentDetail {
   };
   payments?: PaymentRecord[];
   paymentInstallments?: PaymentInstallmentRecord[];
+  /** What this student owes for the course (their offer price when it applies), from the server */
+  priceDue?: number | string | null;
 }
 
 export interface StudentRecord {

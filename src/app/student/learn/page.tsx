@@ -5,12 +5,18 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   fetchStudentRecordingsApi,
+  StudentRecordingCourse,
   StudentRecordingItem,
 } from '@/lib/student-recordings-api';
+import { getCourseCoverUrl } from '@/utils/course';
+import { CourseCoverImage } from '@/components/courses/CourseCoverImage';
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
-import { Video, Play, Lock, AlertCircle, CreditCard, X, ArrowRight } from 'lucide-react';
+import { Video, Play, Lock, AlertCircle, CreditCard, X, ArrowRight, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { LearningLoader } from '@/components/common/LearningLoader';
+
+/** Remembers the open course while the student watches a recording and comes back */
+const COURSE_KEY = 'student.recordings.courseId';
 
 export default function StudentLearnDashboardPage() {
   const router = useRouter();
@@ -18,6 +24,9 @@ export default function StudentLearnDashboardPage() {
 
   // State
   const [recordings, setRecordings] = useState<StudentRecordingItem[]>([]);
+  const [courses, setCourses] = useState<StudentRecordingCourse[]>([]);
+  // Two steps, like Course Materials: pick a course, then its recordings
+  const [courseId, setCourseId] = useState<number | null>(null);
   const [studentName, setStudentName] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +44,11 @@ export default function StudentLearnDashboardPage() {
         search: searchQuery,
       });
       setRecordings(res.recordings || []);
+      const list = res.courses || [];
+      setCourses(list);
+      // Coming back from a recording: reopen the course the student was in
+      const saved = Number(window.sessionStorage.getItem(COURSE_KEY));
+      if (saved && list.some((c) => c.course_id === saved)) setCourseId((current) => current ?? saved);
       if (res.student_name) {
         setStudentName(res.student_name);
       }
@@ -50,22 +64,44 @@ export default function StudentLearnDashboardPage() {
     loadData();
   }, [searchQuery]);
 
-  // Extract unique module tabs dynamically from fetched recordings
+  const selectedCourse = courses.find((c) => c.course_id === courseId) || null;
+  const isCoursePicker = courseId === null;
+
+  // Recordings of the open course only
+  const courseRecordings = useMemo(
+    () => (courseId === null ? [] : recordings.filter((r) => r.course_id === courseId)),
+    [recordings, courseId]
+  );
+
+  const openCourse = (id: number) => {
+    setCourseId(id);
+    setActiveTab('All Modules');
+    window.sessionStorage.setItem(COURSE_KEY, String(id));
+  };
+
+  const backToCourses = () => {
+    setCourseId(null);
+    setActiveTab('All Modules');
+    setSearchQuery('');
+    window.sessionStorage.removeItem(COURSE_KEY);
+  };
+
+  // Extract unique module tabs dynamically from the open course's recordings
   const moduleTabs = useMemo(() => {
     const modules = new Set<string>();
-    recordings.forEach((r) => {
+    courseRecordings.forEach((r) => {
       if (r.module_name && r.module_name.trim()) {
         modules.add(r.module_name.trim());
       }
     });
     return ['All Modules', ...Array.from(modules)];
-  }, [recordings]);
+  }, [courseRecordings]);
 
   // Filter recordings by selected module tab
   const filteredRecordings = useMemo(() => {
-    if (activeTab === 'All Modules') return recordings;
-    return recordings.filter((r) => r.module_name === activeTab);
-  }, [recordings, activeTab]);
+    if (activeTab === 'All Modules') return courseRecordings;
+    return courseRecordings.filter((r) => r.module_name === activeTab);
+  }, [courseRecordings, activeTab]);
 
   const handleCardClick = (rec: StudentRecordingItem) => {
     if (rec.is_locked) {
@@ -83,27 +119,40 @@ export default function StudentLearnDashboardPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
         <div>
+          {!isCoursePicker && (
+            <button
+              type="button"
+              onClick={backToCourses}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors mb-2 cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              All courses
+            </button>
+          )}
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
               <Video className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Lectures & Recordings
+              {isCoursePicker ? 'Lectures & Recordings' : selectedCourse?.course_name || 'Lectures & Recordings'}
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Access your course lectures, presentations, and video learning sessions.
+            {isCoursePicker
+              ? 'Choose a course to see its lectures and video recordings.'
+              : `${selectedCourse?.batch_name ? selectedCourse.batch_name + ' · ' : ''}lectures and video recordings of this course.`}
           </p>
 
-          {recordings.length > 0 && (
+          {!isCoursePicker && courseRecordings.length > 0 && (
             <div className="flex items-center gap-2 mt-3 flex-wrap">
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                Total: {recordings.length}
+                Total: {courseRecordings.length}
               </span>
             </div>
           )}
         </div>
 
+        {!isCoursePicker && (
         <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0 w-full sm:w-auto">
           <div className="w-full sm:w-64">
             <SearchBar
@@ -115,9 +164,58 @@ export default function StudentLearnDashboardPage() {
             />
           </div>
         </div>
+        )}
       </div>
 
-      {/* Main Content Area */}
+      {/* Step 1: pick a course */}
+      {isCoursePicker && !loading && !error && (
+        courses.length === 0 ? (
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-14 text-center flex flex-col items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-3">
+              <BookOpen className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-bold text-slate-800 dark:text-white">No courses yet</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 leading-relaxed">
+              Recordings for the courses you are enrolled in will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {courses.map((course) => (
+              <button
+                key={course.course_id}
+                type="button"
+                onClick={() => openCourse(course.course_id)}
+                className="text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex items-start gap-3 hover:border-primary/60 hover:shadow-sm transition-all cursor-pointer"
+              >
+                {course.cover_image_key ? (
+                  <CourseCoverImage
+                    src={getCourseCoverUrl(course.course_id, course.cover_image_key)}
+                    compact
+                    className="w-16 h-10 rounded-lg border border-slate-200 dark:border-slate-700 shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary dark:text-brand-400 flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white m-0 truncate">{course.course_name}</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 m-0">
+                    {course.recording_count} {course.recording_count === 1 ? 'recording' : 'recordings'}
+                    {course.duration_weeks ? ` · ${course.duration_weeks} weeks` : ''}
+                  </p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 m-0 truncate">{course.batch_name}</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0 mt-1" />
+              </button>
+            ))}
+          </div>
+        )
+      )}
+
+      {/* Step 2: the open course's recordings */}
+      {(!isCoursePicker || loading || error) && (
       <div className="w-full space-y-6">
 
         {/* Dynamic Filter Tabs */}
@@ -172,7 +270,7 @@ export default function StudentLearnDashboardPage() {
                   ? `No video recordings matching "${searchQuery}". Try another search term.`
                   : activeTab !== 'All Modules'
                   ? `No recordings found under ${activeTab}.`
-                  : 'There are no lecture materials available for this course yet.'}
+                  : `No recordings have been shared for ${selectedCourse?.course_name || 'this course'} yet.`}
               </p>
             </div>
           </div>
@@ -315,6 +413,7 @@ export default function StudentLearnDashboardPage() {
           </div>
         )}
       </div>
+      )}
 
       {/* Locked Recording Modal */}
       {lockedModalItem && (
