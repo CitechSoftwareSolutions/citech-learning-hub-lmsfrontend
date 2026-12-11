@@ -7,9 +7,11 @@ import {
   createLecturer,
   getLecturers,
   getLiveBatches,
+  sendLecturerSetPasswordEmail,
   setLecturerBatches,
   updateLecturer,
   type Lecturer,
+  type LecturerWithEmail,
   type LiveBatch,
 } from "@/services/live.service";
 import { describeRate } from "@/services/lecturerPay.service";
@@ -20,8 +22,8 @@ export default function AdminLecturersPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Lecturers</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Add lecturers, choose the batches they teach and set how they are paid. Lecturers sign in to the LMS with
-          their email and the password you set.
+          Add lecturers, choose the batches they teach and set how they are paid. New lecturers get an email to set
+          their own password, then sign in to the LMS with their email.
         </p>
       </div>
       <LecturersList />
@@ -43,6 +45,7 @@ function LecturersList() {
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -62,6 +65,9 @@ function LecturersList() {
   return (
     <div className="space-y-4">
       <ErrorNote message={error} />
+      {notice && (
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>
+      )}
       <div className="flex justify-end">
         <button
           type="button"
@@ -76,6 +82,15 @@ function LecturersList() {
           onCreated={(l) => {
             setLecturers((prev) => [...(prev || []), l]);
             setShowForm(false);
+            if (l.setPasswordEmail?.sent) {
+              setError(null);
+              setNotice(`${l.fullName} was added. We emailed ${l.email} a link to set their password.`);
+            } else {
+              setNotice(null);
+              setError(
+                `${l.fullName} was added, but the set-password email could not be sent. Open Manage and use “Send set-password email” once email is working.`
+              );
+            }
           }}
         />
       )}
@@ -83,8 +98,8 @@ function LecturersList() {
         <p className="text-sm text-slate-500">Loading lecturers…</p>
       ) : lecturers.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
-          No lecturers yet. Add one, then choose the batches they teach. Lecturers sign in to the LMS with their email
-          and the password you set, and can start their own classes.
+          No lecturers yet. Add one, then choose the batches they teach. Each lecturer gets an email to set their own
+          password, then signs in with their email and can start their own classes.
         </p>
       ) : (
         <ul className="grid gap-3">
@@ -139,8 +154,8 @@ function LecturersList() {
   );
 }
 
-function NewLecturerForm({ onCreated }: { onCreated: (l: Lecturer) => void }) {
-  const [form, setForm] = useState({ fullName: "", email: "", phone: "", specialization: "", password: "" });
+function NewLecturerForm({ onCreated }: { onCreated: (l: LecturerWithEmail) => void }) {
+  const [form, setForm] = useState({ fullName: "", email: "", phone: "", specialization: "" });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
@@ -176,10 +191,9 @@ function NewLecturerForm({ onCreated }: { onCreated: (l: Lecturer) => void }) {
         Subject
         <input className={`${input} mt-1`} value={form.specialization} onChange={set("specialization")} />
       </label>
-      <label className="text-sm font-medium text-slate-700 dark:text-slate-200 sm:col-span-2">
-        Password (at least 8 characters; give it to the lecturer)
-        <input className={`${input} mt-1`} type="text" autoComplete="new-password" value={form.password} onChange={set("password")} required minLength={8} />
-      </label>
+      <p className="text-sm text-slate-500 sm:col-span-2">
+        We&rsquo;ll email the lecturer a link to set their own password. You never see or share it.
+      </p>
       <div className="sm:col-span-2">
         <ErrorNote message={error} />
       </div>
@@ -194,7 +208,6 @@ function NewLecturerForm({ onCreated }: { onCreated: (l: Lecturer) => void }) {
 
 function ManageLecturer({ lecturer, batches, onSaved }: { lecturer: Lecturer; batches: LiveBatch[]; onSaved: (l: Lecturer) => void }) {
   const [selected, setSelected] = useState<number[]>(lecturer.batches.map((b) => b.batchId));
-  const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -242,17 +255,28 @@ function ManageLecturer({ lecturer, batches, onSaved }: { lecturer: Lecturer; ba
         </button>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
-          New password
-          <input className={`${input} mt-1 w-60`} type="text" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
         <button
           type="button"
-          disabled={saving || password.length < 8}
-          onClick={() => run(() => updateLecturer(lecturer.instructorId, { password }), "Password changed").then(() => setPassword(""))}
+          disabled={saving || lecturer.status !== "ACTIVE"}
+          title={lecturer.status !== "ACTIVE" ? "Activate the lecturer first" : "Their current password stops working"}
+          onClick={async () => {
+            setSaving(true);
+            setError(null);
+            setMessage(null);
+            try {
+              const result = await sendLecturerSetPasswordEmail(lecturer.instructorId);
+              onSaved(result);
+              if (result.setPasswordEmail?.sent) setMessage(`Set-password email sent to ${lecturer.email}`);
+              else setError(`The email could not be sent${result.setPasswordEmail?.error ? `: ${result.setPasswordEmail.error}` : ""}. Check the email settings and try again.`);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Could not send the email.");
+            } finally {
+              setSaving(false);
+            }
+          }}
           className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200"
         >
-          Set password
+          Send set-password email
         </button>
         <button
           type="button"

@@ -121,16 +121,27 @@ export async function createLecturer(input: {
   email: string;
   phone?: string;
   specialization?: string;
-  password: string;
-}): Promise<Lecturer> {
+}): Promise<LecturerWithEmail> {
   return (
-    await apiRequest<Envelope<Lecturer>>("/api/admin/live/lecturers", { method: "POST", body: JSON.stringify(input) })
+    await apiRequest<Envelope<LecturerWithEmail>>("/api/admin/live/lecturers", { method: "POST", body: JSON.stringify(input) })
+  ).data;
+}
+
+/** A lecturer as returned after a set-password email was sent */
+export type LecturerWithEmail = Lecturer & { setPasswordEmail?: { sent: boolean; error?: string } };
+
+/** Email the lecturer a new link to set their own password */
+export async function sendLecturerSetPasswordEmail(instructorId: number): Promise<LecturerWithEmail> {
+  return (
+    await apiRequest<Envelope<LecturerWithEmail>>(`/api/admin/live/lecturers/${instructorId}/set-password-email`, {
+      method: "POST",
+    })
   ).data;
 }
 
 export async function updateLecturer(
   instructorId: number,
-  input: Partial<{ fullName: string; phone: string; specialization: string; status: "ACTIVE" | "INACTIVE"; password: string }>
+  input: Partial<{ fullName: string; phone: string; specialization: string; status: "ACTIVE" | "INACTIVE" }>
 ): Promise<Lecturer> {
   return (
     await apiRequest<Envelope<Lecturer>>(`/api/admin/live/lecturers/${instructorId}`, {
