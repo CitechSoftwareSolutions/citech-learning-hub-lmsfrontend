@@ -59,7 +59,9 @@ export interface SystemSettings {
     enableReceiptGeneration: boolean;
     receiptHeader: string;
     receiptNotes: string;
-    /** Bank transfer: the academy's account, shown to everyone paying */
+    /** Bank transfer: the academy's accounts, shown to everyone paying (the first is the main one) */
+    bankAccounts?: BankAccount[];
+    /** The first account, also kept by the server for older screens */
     bankName?: string;
     bankBranch?: string;
     bankAccountName?: string;
@@ -284,4 +286,34 @@ export async function uploadLmsLogo(file: File): Promise<{ logoUrl: string; sett
     throw new Error(json.message || "Failed to upload logo");
   }
   return json.data;
+}
+
+
+/** One bank account students can pay into */
+export interface BankAccount {
+  id: string;
+  /** Optional name shown when there are several, e.g. "USD account" */
+  label?: string;
+  bankName: string;
+  bankBranch?: string;
+  accountName?: string;
+  accountNumber: string;
+}
+
+/** The saved accounts, or the single account saved before lists existed */
+export function bankAccountsOf(payment: { bankAccounts?: BankAccount[]; bankName?: string; bankBranch?: string; bankAccountName?: string; bankAccountNumber?: string } | undefined): BankAccount[] {
+  if (!payment) return [];
+  if (Array.isArray(payment.bankAccounts)) return payment.bankAccounts;
+  if (payment.bankName || payment.bankAccountNumber) {
+    return [
+      {
+        id: "main",
+        bankName: payment.bankName ?? "",
+        bankBranch: payment.bankBranch ?? "",
+        accountName: payment.bankAccountName ?? "",
+        accountNumber: payment.bankAccountNumber ?? "",
+      },
+    ];
+  }
+  return [];
 }

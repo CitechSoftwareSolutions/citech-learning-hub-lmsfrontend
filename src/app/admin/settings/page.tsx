@@ -50,6 +50,7 @@ import {
   fetchSystemSettings,
   saveSystemSettings,
   uploadLmsLogo,
+  bankAccountsOf,
   AdminProfileData,
   UserPreferences,
   SystemSettings,
@@ -58,6 +59,7 @@ import {
 import { setStoredDateFormat, setStoredTimezone, formatDate } from "@/lib/date-utils";
 import { applyAdminTheme, applyAdminAccent } from "@/lib/theme-utils";
 import { UISelect } from "@/components/common/UISelect";
+import { BankAccountsEditor } from "@/components/settings/BankAccountsEditor";
 
 type SettingsTab =
   | "profile"
@@ -687,7 +689,7 @@ export default function AdminSettingsPage() {
     { id: "notifications" as SettingsTab, label: "Notifications", icon: Bell, desc: "Alerts & event triggers" },
     { id: "branding" as SettingsTab, label: "Branding & Logo", icon: GraduationCap, desc: "Platform logo & headers" },
     { id: "lms" as SettingsTab, label: "Date & Time", icon: Globe, desc: "Timezone & date format" },
-    { id: "bank" as SettingsTab, label: "Bank Transfer", icon: Landmark, desc: "Account for student payments" },
+    { id: "bank" as SettingsTab, label: "Bank Transfer", icon: Landmark, desc: "Accounts for student payments" },
   ];
 
   if (initialLoading) {
@@ -2003,34 +2005,18 @@ export default function AdminSettingsPage() {
               <div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">Bank Transfer Details</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Every payment is made by bank transfer. These details are shown on the website and in the LMS when
-                  someone pays, and are included in the payment emails.
+                  Every payment is made by bank transfer. Students can pay into any of these accounts: they are all
+                  shown on the website and in the LMS when someone pays, and included in the payment emails. The first
+                  one is the main account.
                 </p>
               </div>
               <form onSubmit={handleSaveSystemSettings} className="space-y-5">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {(
-                    [
-                      ["bankName", "Bank", "e.g. Commercial Bank of Ceylon"],
-                      ["bankBranch", "Branch", "e.g. Colombo Fort"],
-                      ["bankAccountName", "Account name", "e.g. CITECH Learning Hub (Pvt) Ltd"],
-                      ["bankAccountNumber", "Account number", "e.g. 1000 1234 5678"],
-                    ] as const
-                  ).map(([key, label, placeholder]) => (
-                    <label key={key} className="block">
-                      <span className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">{label}</span>
-                      <input
-                        value={(systemSettings.payment as Record<string, unknown>)[key] as string ?? ""}
-                        onChange={(e) =>
-                          setSystemSettings((prev) => ({ ...prev, payment: { ...prev.payment, [key]: e.target.value } }))
-                        }
-                        placeholder={placeholder}
-                        maxLength={120}
-                        className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-                      />
-                    </label>
-                  ))}
-                </div>
+                <BankAccountsEditor
+                  accounts={bankAccountsOf(systemSettings.payment)}
+                  onChange={(bankAccounts) =>
+                    setSystemSettings((prev) => ({ ...prev, payment: { ...prev.payment, bankAccounts } }))
+                  }
+                />
                 <label className="block">
                   <span className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Instructions (optional)</span>
                   <textarea
