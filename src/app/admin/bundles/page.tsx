@@ -521,11 +521,11 @@ function DiscountFields({
       <p className="ml-6 text-xs text-slate-400">{hint}</p>
       {value.enabled && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
+          <label className="text-sm font-medium text-slate-700 dark:text-slate-200 sm:col-span-2">
             Discount
-            <div className="mt-1 flex gap-2">
+            <div className="mt-1 grid grid-cols-2 gap-3">
               <select
-                className={`${inputClass} w-44 shrink-0`}
+                className={inputClass}
                 value={value.discountType}
                 onChange={(e) => set({ discountType: e.target.value as BundleDiscountType })}
               >
@@ -545,7 +545,6 @@ function DiscountFields({
               />
             </div>
           </label>
-          <div />
           <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
             Starts
             <input
