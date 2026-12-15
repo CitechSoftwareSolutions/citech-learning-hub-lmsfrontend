@@ -30,7 +30,8 @@ export interface Bundle {
   status: BundleStatus;
   cancelledAt: string | null;
   currencyCode: string;
-  courses: { courseId: number; courseName: string; status: string }[];
+  /** choiceGroup: courses sharing one are alternatives (the student picks one) */
+  courses: { courseId: number; courseName: string; status: string; choiceGroup?: string | null }[];
   full: BundleDiscount | null;
   installment: BundleDiscount | null;
   /** Installment plans every course allows */
@@ -52,6 +53,8 @@ export interface BundleInput {
   title: string;
   description?: string | null;
   courseIds: number[];
+  /** Course id -> choice group name (null = always included) */
+  choiceGroups?: Record<number, string | null>;
   full: BundleDiscountInput | null;
   installment: BundleDiscountInput | null;
 }

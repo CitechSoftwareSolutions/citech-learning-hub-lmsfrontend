@@ -68,7 +68,12 @@ export async function createBatch(input: CreateBatchInput): Promise<Batch> {
  */
 export async function updateBatch(
   batchId: number,
-  input: Partial<Pick<Batch, "courseId" | "batchName" | "batchType" | "startDate" | "endDate" | "capacity" | "accessStatus" | "status">>
+  input: Partial<
+    Pick<
+      Batch,
+      "courseId" | "batchName" | "batchType" | "startDate" | "endDate" | "capacity" | "accessStatus" | "status" | "scheduleLabel" | "scheduleDetails"
+    >
+  >
 ): Promise<Batch> {
   const response = await apiRequest<ApiResponse<Batch>>(`/api/batches/${batchId}`, {
     method: "PATCH",

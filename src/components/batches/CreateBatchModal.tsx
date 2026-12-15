@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ScheduleFields } from "./ScheduleFields";
 import { CreateBatchInput, CourseSummary, AccessStatus, BatchStatus, BatchType } from "../../types/batch.types";
 import { getLocalTodayString, getNextDayString } from "../../utils/date";
 import { Modal } from "../ui/Modal";
@@ -32,6 +33,8 @@ export function CreateBatchModal({
   const [accessStatus, setAccessStatus] = useState<AccessStatus>("OPEN");
   const [status, setStatus] = useState<BatchStatus>("ACTIVE");
   const [whatsappGroupUrl, setWhatsappGroupUrl] = useState("");
+  const [scheduleLabel, setScheduleLabel] = useState("");
+  const [scheduleDetails, setScheduleDetails] = useState("");
   // The name follows the course reference (e.g. PF-JAN-B01) until the admin types their own
   const [nameEdited, setNameEdited] = useState(false);
   React.useEffect(() => {
@@ -197,6 +200,8 @@ export function CreateBatchModal({
         accessStatus,
         status,
         whatsappGroupUrl: whatsappGroupUrl.trim() || undefined,
+        scheduleLabel: scheduleLabel.trim() || undefined,
+        scheduleDetails: scheduleDetails.trim() || undefined,
       });
 
       // Reset form
@@ -353,6 +358,13 @@ export function CreateBatchModal({
           <option value="INACTIVE">Inactive (Draft / Suspended)</option>
           <option value="COMPLETED">Completed (Archived)</option>
         </Select>
+
+        <ScheduleFields
+          label={scheduleLabel}
+          details={scheduleDetails}
+          onLabel={setScheduleLabel}
+          onDetails={setScheduleDetails}
+        />
 
         <Input
           label="WhatsApp group link"

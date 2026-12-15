@@ -5,6 +5,7 @@ import { Modal } from "../ui/Modal";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
+import { ScheduleFields } from "./ScheduleFields";
 import { getCourses, updateBatch } from "../../services/batch.service";
 import type { AccessStatus, Batch, BatchStatus, BatchType, CourseSummary } from "../../types/batch.types";
 
@@ -33,6 +34,8 @@ function EditBatchForm({ batch, onClose, onSaved }: { batch: Batch; onClose: () 
   const [capacity, setCapacity] = useState(String(batch.capacity));
   const [accessStatus, setAccessStatus] = useState<AccessStatus>(batch.accessStatus);
   const [status, setStatus] = useState<BatchStatus>(batch.status);
+  const [scheduleLabel, setScheduleLabel] = useState(batch.scheduleLabel ?? "");
+  const [scheduleDetails, setScheduleDetails] = useState(batch.scheduleDetails ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const studentCount = batch._count?.enrollments;
@@ -61,6 +64,8 @@ function EditBatchForm({ batch, onClose, onSaved }: { batch: Batch; onClose: () 
         capacity: cap,
         accessStatus,
         status,
+        scheduleLabel: scheduleLabel.trim() || null,
+        scheduleDetails: scheduleDetails.trim() || null,
       });
       const course = saved.course ?? courses.find((c) => c.courseId === saved.courseId) ?? batch.course;
       onSaved({ ...batch, ...saved, course });
@@ -133,6 +138,7 @@ function EditBatchForm({ batch, onClose, onSaved }: { batch: Batch; onClose: () 
             <option value="COMPLETED">Completed</option>
           </Select>
         </div>
+        <ScheduleFields label={scheduleLabel} details={scheduleDetails} onLabel={setScheduleLabel} onDetails={setScheduleDetails} />
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
           Changing the dates does not move sessions that are already scheduled. Reschedule or add sessions from the
           course&apos;s Batches &amp; Sessions tab.

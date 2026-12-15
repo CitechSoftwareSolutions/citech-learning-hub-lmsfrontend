@@ -22,6 +22,10 @@ export interface Batch {
   accessStatus: AccessStatus;
   status: BatchStatus;
   whatsappGroupUrl?: string | null;
+  /** The schedule students choose when registering, e.g. "Weekends" */
+  scheduleLabel?: string | null;
+  /** When the batch meets, e.g. "Saturday 9:00-12:00" */
+  scheduleDetails?: string | null;
   createdAt: string;
   course?: CourseSummary;
   /** Students taking a place in the batch (active or suspended) */
@@ -52,6 +56,8 @@ export interface CreateBatchInput {
   accessStatus?: AccessStatus;
   status?: BatchStatus;
   whatsappGroupUrl?: string;
+  scheduleLabel?: string;
+  scheduleDetails?: string;
 }
 
 export interface AssignStudentInput {

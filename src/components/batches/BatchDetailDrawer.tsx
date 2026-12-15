@@ -125,6 +125,13 @@ export function BatchDetailDrawer({
               {batch._count ? `${batch._count.enrollments} / ${batch.capacity}` : batch.capacity} Students
             </span>
           </div>
+          {batch.scheduleLabel && (
+            <div>
+              <span className="text-[11px] text-slate-400 font-medium block">Schedule</span>
+              <span className="text-xs font-semibold text-slate-900 dark:text-white mt-1 block">{batch.scheduleLabel}</span>
+              {batch.scheduleDetails && <span className="text-[11px] text-slate-500 block">{batch.scheduleDetails}</span>}
+            </div>
+          )}
         </div>
 
         <BatchStudentsPanel

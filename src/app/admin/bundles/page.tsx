@@ -200,7 +200,7 @@ function BundleCard({
               {badge.label}
             </Badge>
           </p>
-          <p className="mt-0.5 text-sm text-slate-500">{bundle.courses.map((c) => c.courseName).join(" + ")}</p>
+          <p className="mt-0.5 text-sm text-slate-500">{describeCourses(bundle)}</p>
           {bundle.description && <p className="mt-1 text-sm text-slate-500">{bundle.description}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -294,9 +294,37 @@ function discountForm(d: BundleDiscount | null, enabledByDefault: boolean): Disc
   };
 }
 
-/** The study options every chosen course offers, with the courses' combined price */
-function previewOptions(courses: Course[]) {
+/** "Mathematics + Programming (C or Python)" */
+function describeCourses(bundle: Bundle) {
+  const groups = new Map<string, string[]>();
+  const parts: string[] = [];
+  for (const c of bundle.courses) {
+    const g = (c.choiceGroup || "").trim();
+    if (!g) parts.push(c.courseName);
+    else groups.set(g, [...(groups.get(g) || []), c.courseName]);
+  }
+  for (const [g, names] of groups) parts.push(`${g}: ${names.join(" or ")}`);
+  return parts.join(" + ");
+}
+
+/** The courses a student gets by default: every course outside a group, plus the first (by name) of each group */
+function defaultPick(courses: Course[], groups: Record<number, string>) {
+  const seen = new Set<string>();
+  return [...courses]
+    .sort((a, b) => a.courseName.localeCompare(b.courseName))
+    .filter((c) => {
+      const key = (groups[c.courseId] || "").trim().toLowerCase();
+      if (!key) return true;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+/** The study options every chosen course offers, with the combined price of the default choice */
+function previewOptions(courses: Course[], groups: Record<number, string> = {}) {
   if (courses.length === 0) return [];
+  const picked = defaultPick(courses, groups);
   const priceOf = (c: Course, key: string) => {
     const o = (c.deliveryOptions || []).find((d) => `${d.format || "ONLINE"}_${d.mode}` === key && d.isActive !== false);
     return o && Number(o.price) > 0 ? Number(o.price) : null;
@@ -309,7 +337,7 @@ function previewOptions(courses: Course[]) {
     .map((key) => {
       const [format, mode] = key.split("_");
       const label = `${format === "PHYSICAL" ? "Physical" : "Online"} · ${mode === "INDIVIDUAL" ? "Individual" : "Group"}`;
-      return { key, label, listTotal: courses.reduce((sum, c) => sum + (priceOf(c, key) || 0), 0) };
+      return { key, label, listTotal: picked.reduce((sum, c) => sum + (priceOf(c, key) || 0), 0) };
     });
 }
 
@@ -344,6 +372,10 @@ function BundleFormModal({
   const [title, setTitle] = useState(bundle?.title ?? "");
   const [description, setDescription] = useState(bundle?.description ?? "");
   const [courseIds, setCourseIds] = useState<number[]>(bundle?.courses.map((c) => c.courseId) ?? []);
+  // "Choose one" groups: courses with the same name are alternatives (e.g. Programming: C or Python)
+  const [choiceGroups, setChoiceGroups] = useState<Record<number, string>>(() =>
+    Object.fromEntries((bundle?.courses ?? []).filter((c) => c.choiceGroup).map((c) => [c.courseId, c.choiceGroup as string]))
+  );
   const [full, setFull] = useState<DiscountForm>(() => discountForm(bundle?.full ?? null, !bundle));
   const [installment, setInstallment] = useState<DiscountForm>(() => discountForm(bundle?.installment ?? null, false));
   const [error, setError] = useState<string | null>(null);
@@ -357,7 +389,11 @@ function BundleFormModal({
   }, []);
 
   const chosen = useMemo(() => (courses || []).filter((c) => courseIds.includes(c.courseId)), [courses, courseIds]);
-  const options = useMemo(() => previewOptions(chosen), [chosen]);
+  const options = useMemo(() => previewOptions(chosen, choiceGroups), [chosen, choiceGroups]);
+  const groupNames = useMemo(
+    () => [...new Set(chosen.map((c) => (choiceGroups[c.courseId] || "").trim()).filter(Boolean))],
+    [chosen, choiceGroups]
+  );
   const currency = chosen[0]?.currencyCode || bundle?.currencyCode || "LKR";
 
   const submit = async (e: React.FormEvent) => {
@@ -369,6 +405,7 @@ function BundleFormModal({
         title: title.trim(),
         description: description.trim() || null,
         courseIds,
+        choiceGroups: Object.fromEntries(courseIds.map((id) => [id, (choiceGroups[id] || "").trim() || null])),
         full: toInput(full, "full payment"),
         installment: toInput(installment, "installment"),
       };
@@ -435,6 +472,40 @@ function BundleFormModal({
                   {c.courseName}
                 </label>
               ))}
+            </div>
+          )}
+          {chosen.length >= 2 && (
+            <div className="mt-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Choose-one groups (optional)</p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Give courses the same group name to make them alternatives: the student picks one of them. For example,
+                put Programming (C) and Programming (Python) in a group called &quot;Programming&quot;. Leave it empty for
+                courses every student takes.
+              </p>
+              <div className="mt-2 space-y-1.5">
+                {chosen.map((c) => (
+                  <label key={c.courseId} className="grid grid-cols-1 items-center gap-1 text-sm text-slate-700 sm:grid-cols-2 sm:gap-3 dark:text-slate-200">
+                    <span className="truncate">{c.courseName}</span>
+                    <input
+                      className={inputClass}
+                      placeholder="No group (always included)"
+                      list="bundle-choice-groups"
+                      disabled={coursesLocked}
+                      value={choiceGroups[c.courseId] ?? ""}
+                      maxLength={60}
+                      onChange={(e) => setChoiceGroups((prev) => ({ ...prev, [c.courseId]: e.target.value }))}
+                    />
+                  </label>
+                ))}
+              </div>
+              <datalist id="bundle-choice-groups">
+                {groupNames.map((g) => (
+                  <option key={g} value={g} />
+                ))}
+              </datalist>
+              {groupNames.length > 0 && (
+                <p className="mt-2 text-xs text-slate-500">Prices below are for the first course of each group.</p>
+              )}
             </div>
           )}
           {chosen.length >= 2 && options.length === 0 && (
