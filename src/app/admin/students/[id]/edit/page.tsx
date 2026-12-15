@@ -214,10 +214,9 @@ export default function AdminEditStudentPage({
 
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
-  // Memoize max date for 18+ requirement
+  // Latest date of birth: today (students of any age)
   const maxDobDate = useMemo(() => {
     const d = new Date();
-    d.setFullYear(d.getFullYear() - 18);
     return d.toISOString().split("T")[0];
   }, []);
 
@@ -247,14 +246,13 @@ export default function AdminEditStudentPage({
       }
     }
 
-    // 3. Date of Birth verification (must be at least 18 years old)
+    // 3. Date of Birth: any real date, not in the future
     if (dob) {
       const birthDate = new Date(dob);
-      const minAgeDate = new Date();
-      minAgeDate.setFullYear(minAgeDate.getFullYear() - 18);
-      minAgeDate.setHours(23, 59, 59, 999);
-      if (birthDate > minAgeDate) {
-        showToast("error", "Candidate must be at least 18 years old");
+      const endOfToday = new Date();
+      endOfToday.setHours(23, 59, 59, 999);
+      if (Number.isNaN(birthDate.getTime()) || birthDate > endOfToday) {
+        showToast("error", "Date of birth cannot be in the future");
         return;
       }
     }
