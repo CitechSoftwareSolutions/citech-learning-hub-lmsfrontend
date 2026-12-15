@@ -1,5 +1,5 @@
 import React from "react";
-import { BellRing, Presentation, Radio, Wallet } from "lucide-react";
+import { BellRing, Package, Presentation, Radio, Wallet } from "lucide-react";
 import {
   LayoutDashboardIcon,
   LayersIcon,
@@ -63,6 +63,13 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         label: "Courses",
         href: "/admin/courses",
         icon: BookOpenIcon,
+        section: "Academic Management",
+        isImplemented: true,
+      },
+      {
+        label: "Bundle Offers",
+        href: "/admin/bundles",
+        icon: Package,
         section: "Academic Management",
         isImplemented: true,
       },

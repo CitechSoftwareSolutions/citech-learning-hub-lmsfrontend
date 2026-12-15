@@ -23,7 +23,7 @@ interface RegistrationSlip {
   reviewNote: string | null;
   reviewedBy: { fullName: string } | null;
   candidate: { fullName: string | null; email: string | null; phone: string | null };
-  item: { type: "Course" | "Workshop"; title: string; detail: string | null; reference: string; status: string } | null;
+  item: { type: "Course" | "Bundle" | "Workshop"; title: string; detail: string | null; reference: string; status: string } | null;
 }
 
 interface ListResult {
