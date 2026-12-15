@@ -18,6 +18,7 @@ import {
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { stripCourseMetadata } from "@/utils/course";
 import { LearningLoader } from "@/components/common/LearningLoader";
+import { RecordPaymentModal } from "@/components/payments/RecordPaymentModal";
 import {
   User,
   ArrowLeft,
@@ -77,6 +78,8 @@ export default function AdminViewStudentDetailPage({
 
   // Delete modal state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  // The enrollment whose payment is being recorded
+  const [recordFor, setRecordFor] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   // Toast notification
@@ -665,6 +668,14 @@ export default function AdminViewStudentDetailPage({
 
                         {/* LMS Access Status (Read-Only Indicator) */}
                         <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setRecordFor(enrollment.enrollmentId)}
+                            className="px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-primary hover:text-primary cursor-pointer"
+                          >
+                            <CreditCard className="w-3.5 h-3.5" />
+                            Record payment
+                          </button>
                           <div
                             className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 border select-none ${
                               isAccessOpen
@@ -1043,6 +1054,18 @@ export default function AdminViewStudentDetailPage({
           </div>
         </div>
       )}
+      <RecordPaymentModal
+        enrollmentId={recordFor}
+        onClose={() => setRecordFor(null)}
+        onRecorded={async (message) => {
+          showToast("success", message);
+          try {
+            setStudent(await fetchStudentById(studentId));
+          } catch {
+            /* the next visit shows it */
+          }
+        }}
+      />
     </div>
   );
 }

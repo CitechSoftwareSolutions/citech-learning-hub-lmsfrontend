@@ -10,6 +10,7 @@ import { BatchDetailDrawer } from "../../../components/batches/BatchDetailDrawer
 import { AssignStudentModal } from "../../../components/batches/AssignStudentModal";
 import { EditBatchModal } from "../../../components/batches/EditBatchModal";
 import { DeleteBatchModal } from "../../../components/batches/DeleteBatchModal";
+import { RecordPaymentModal } from "../../../components/payments/RecordPaymentModal";
 import { ToastContainer, ToastMessage } from "../../../components/ui/Toast";
 import { Button } from "../../../components/ui/Button";
 import { AlertCircleIcon, RefreshCwIcon } from "../../../components/ui/Icons";
@@ -50,6 +51,8 @@ export default function BatchManagementPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [detailDrawerBatch, setDetailDrawerBatch] = useState<Batch | null>(null);
   const [assignModalBatch, setAssignModalBatch] = useState<Batch | null>(null);
+  // Just added a student: offer to record what they paid
+  const [recordFor, setRecordFor] = useState<number | null>(null);
   const [studentsVersion, setStudentsVersion] = useState(0);
   const [editModalBatch, setEditModalBatch] = useState<Batch | null>(null);
   const [deleteModalBatch, setDeleteModalBatch] = useState<Batch | null>(null);
@@ -160,8 +163,9 @@ export default function BatchManagementPage() {
   }
 
   async function handleAssignStudent(batchId: number, input: AssignStudentInput) {
-    await assignStudentToBatch(batchId, input);
+    const enrollment = await assignStudentToBatch(batchId, input);
     addToast("success", `Student ${input.studentCode} has been enrolled in the batch.`, "Student Assigned");
+    if (enrollment?.enrollmentId) setRecordFor(enrollment.enrollmentId);
     setStudentsVersion((v) => v + 1);
     loadBatches();
   }
@@ -329,6 +333,15 @@ export default function BatchManagementPage() {
         onClose={() => setAssignModalBatch(null)}
         batch={assignModalBatch}
         onAssign={handleAssignStudent}
+      />
+
+      <RecordPaymentModal
+        enrollmentId={recordFor}
+        onClose={() => setRecordFor(null)}
+        onRecorded={(message) => {
+          addToast("success", message, "Payment recorded");
+          setStudentsVersion((v) => v + 1);
+        }}
       />
 
       <DeleteBatchModal
