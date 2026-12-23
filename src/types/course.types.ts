@@ -1,4 +1,6 @@
 export type CourseStatus = "ACTIVE" | "INACTIVE" | "DRAFT";
+/** Who a course is for; the website groups its courses by this */
+export type CourseCategory = "AFTER_OL" | "AFTER_AL" | "PROFESSIONAL" | "UNDERGRADUATE" | "POSTGRADUATE";
 
 export type DeliveryMode = "INDIVIDUAL" | "GROUP";
 
@@ -113,6 +115,8 @@ export interface Course {
   courseName: string;
   /** Short reference used in batch names, e.g. PF */
   courseCode?: string | null;
+  /** Null on courses created before categories existed */
+  category?: CourseCategory | null;
   description: string | null;
   price: number | string;
   durationWeeks: number;
@@ -154,6 +158,7 @@ export interface CourseFilters {
 
 export interface CreateCourseInput {
   courseCode?: string | null;
+  category: CourseCategory;
   courseName: string;
   description?: string | null;
   price?: number;
@@ -271,6 +276,7 @@ export type RunningOfferUpdate = Pick<CourseOfferInput, "label" | "offerType" | 
 
 export interface UpdateCourseInput {
   courseCode?: string | null;
+  category?: CourseCategory;
   courseName?: string;
   description?: string | null;
   price?: number;

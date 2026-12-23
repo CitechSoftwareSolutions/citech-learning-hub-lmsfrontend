@@ -17,6 +17,7 @@ import { FreeCourseSharePanel } from "./FreeCourseSharePanel";
 import { CoursePromotionBadges } from "./CoursePromotionBadges";
 import { currentCourseOffer, optionLabel } from "./courseOffer";
 import { BatchScheduleManager } from "./BatchScheduleManager";
+import { courseCategoryLabel } from "./courseCategory";
 import {
   getCourseById,
   createBatchExam,
@@ -161,7 +162,7 @@ export function CourseDetailDrawer({
       isOpen={isOpen}
       onClose={onClose}
       title={course.courseName}
-      subtitle={`Course ID: #${course.courseId}`}
+      subtitle={`Course ID: #${course.courseId} · ${courseCategoryLabel(course.category)}`}
       width="2xl"
       footer={
         <div className="flex items-center justify-between w-full">

@@ -8,6 +8,7 @@ import { CoursePriceSummary } from "./CoursePriceSummary";
 import { CoursePromotionBadges } from "./CoursePromotionBadges";
 import { CourseCoverImage } from "./CourseCoverImage";
 import { Star, Tag } from "lucide-react";
+import { courseCategoryLabel } from "./courseCategory";
 import {
   ClockIcon,
   EditIcon,
@@ -86,7 +87,7 @@ export function CourseCardsMobile({
                   </h3>
                 </div>
                 <span className="text-xs text-slate-400">
-                  Course ID: #{course.courseId}
+                  Course ID: #{course.courseId} · {courseCategoryLabel(course.category)}
                 </span>
               </div>
               <CourseStatusBadge status={course.status} />

@@ -7,6 +7,7 @@ import { CoursePriceSummary } from "./CoursePriceSummary";
 import { CoursePromotionBadges } from "./CoursePromotionBadges";
 import { CourseCoverImage } from "./CourseCoverImage";
 import { LearningLoader } from "@/components/common/LearningLoader";
+import { courseCategoryLabel } from "./courseCategory";
 import {
   Eye,
   Edit,
@@ -199,6 +200,9 @@ export function CourseTable({
                     <div className="min-w-0">
                       <span className="font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors block truncate max-w-[260px]">
                         {course.courseName}
+                      </span>
+                      <span className={`text-[11px] font-semibold ${course.category ? "text-primary" : "text-amber-600"}`}>
+                        {courseCategoryLabel(course.category)}
                       </span>
                       {stripCourseMetadata(course.description) && (
                         <p

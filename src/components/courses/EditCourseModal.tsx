@@ -4,6 +4,7 @@ import {
   Course,
   CourseCoverChange,
   UpdateCourseInput,
+  CourseCategory,
   CourseStatus,
   CoursePaymentType,
 } from "../../types/course.types";
@@ -33,6 +34,7 @@ import {
 import { updateCourseModule } from "../../services/course.service";
 import { getCourseLecturers, setCourseLecturers } from "../../services/live.service";
 import { LecturerPicker } from "./LecturerPicker";
+import { COURSE_CATEGORIES } from "./courseCategory";
 import { CourseOfferModal } from "./CourseOfferModal";
 import { currentCourseOffer } from "./courseOffer";
 
@@ -63,6 +65,7 @@ function EditCourseModalForm({
   const singleModule = course.modules && course.modules.length === 1 ? course.modules[0] : null;
   const [courseName, setCourseName] = useState(course.courseName || "");
   const [courseCode, setCourseCode] = useState(course.courseCode || "");
+  const [category, setCategory] = useState<CourseCategory | "">(course.category ?? "");
   const [description, setDescription] = useState(initialMeta.synopsis || "");
   const [instructorName, setInstructorName] = useState(initialMeta.instructor || "CITECH Learning Hub Faculty");
   // Registered lecturers who teach the course (they can host every batch's live classes)
@@ -122,6 +125,8 @@ function EditCourseModalForm({
     } else if (courseName.trim().length < 3) {
       errs.courseName = "Course name must be at least 3 characters.";
     }
+
+    if (!category) errs.category = "Select a category.";
 
     if (durationWeeks === "" || !Number.isInteger(Number(durationWeeks))) {
       errs.durationWeeks = "Academic Weeks must be a whole number.";
@@ -195,6 +200,7 @@ function EditCourseModalForm({
         {
           courseName: courseName.trim(),
           courseCode: courseCode.trim() || null,
+          ...(category ? { category } : {}),
           description: finalDescription,
           durationWeeks: Number(durationWeeks),
           price: fallbackPrice,
@@ -254,6 +260,20 @@ function EditCourseModalForm({
           if (errors.courseName) setErrors((prev) => ({ ...prev, courseName: "" }));
         }}
         error={errors.courseName}
+      />
+
+      <Select
+        label="Category"
+        required
+        placeholder="Select who this course is for"
+        value={category}
+        onChange={(e) => {
+          setCategory(e.target.value as CourseCategory);
+          if (errors.category) setErrors((prev) => ({ ...prev, category: "" }));
+        }}
+        error={errors.category}
+        options={COURSE_CATEGORIES}
+        helperText="The website lists the course under this category in its Courses menu."
       />
 
       <Input

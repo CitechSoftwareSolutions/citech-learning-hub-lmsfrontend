@@ -4,6 +4,7 @@ import {
   Course,
   CourseCoverChange,
   CreateCourseInput,
+  CourseCategory,
   CourseStatus,
   CoursePaymentType,
   ExamType,
@@ -34,6 +35,7 @@ import { COURSE_FORMATS, COURSE_FORMAT_LABELS } from "../../utils/course";
 import { notifyStudentsAboutFreeCourse } from "../../services/course.service";
 import { setCourseLecturers } from "../../services/live.service";
 import { LecturerPicker } from "./LecturerPicker";
+import { COURSE_CATEGORIES, courseCategoryLabel } from "./courseCategory";
 import { CourseOfferEditor } from "./CourseOfferEditor";
 import {
   CourseOfferFormState,
@@ -71,6 +73,7 @@ export function CreateCourseModal({
   // STEP 1: Details
   const [courseName, setCourseName] = useState("");
   const [courseCode, setCourseCode] = useState("");
+  const [category, setCategory] = useState<CourseCategory | "">("");
   const [description, setDescription] = useState("");
   const [durationWeeks, setDurationWeeks] = useState<number | "">(12);
   const [status, setStatus] = useState<CourseStatus>("DRAFT");
@@ -211,6 +214,7 @@ export function CreateCourseModal({
     setFinalExamEndTime("12:00");
     setFinalExamTotalMarks(100);
     setFinalExamPassMarks(50);
+    setCategory("");
     setInstructorName("");
     setLecturerIds([]);
     setLevel("Exam Prep");
@@ -251,6 +255,8 @@ export function CreateCourseModal({
       } else if (courseName.trim().length < 3) {
         errs.courseName = "Course name must be at least 3 characters.";
       }
+
+      if (!category) errs.category = "Select a category.";
 
       if (durationWeeks === "" || !Number.isInteger(Number(durationWeeks))) {
         errs.durationWeeks = "Academic Weeks must be a positive integer.";
@@ -369,7 +375,7 @@ export function CreateCourseModal({
     }
 
     // Validate all steps thoroughly before submitting
-    if (!validateStep(1)) {
+    if (!validateStep(1) || !category) {
       setCurrentStep(1);
       return;
     }
@@ -544,6 +550,8 @@ export function CreateCourseModal({
           {
             courseName: courseName.trim(),
             courseCode: courseCode.trim() || null,
+            // Checked by validateStep(1) before the confirmation opens
+            category: category as CourseCategory,
             description: finalDescription,
             durationWeeks: Number(durationWeeks),
             price: fallbackPrice,
@@ -747,6 +755,20 @@ export function CreateCourseModal({
               }}
               error={errors.courseName}
               helperText="Title shown on the course card and website."
+            />
+
+            <Select
+              label="Category"
+              required
+              placeholder="Select who this course is for"
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value as CourseCategory);
+                if (errors.category) setErrors((prev) => ({ ...prev, category: "" }));
+              }}
+              error={errors.category}
+              options={COURSE_CATEGORIES}
+              helperText="The website lists the course under this category in its Courses menu."
             />
 
             <Input
@@ -1462,6 +1484,10 @@ export function CreateCourseModal({
                 <div>
                   <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Course Name</span>
                   <span className="font-semibold text-slate-900 dark:text-white">{courseName || "—"}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Category</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{category ? courseCategoryLabel(category) : "—"}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Academic Weeks</span>
