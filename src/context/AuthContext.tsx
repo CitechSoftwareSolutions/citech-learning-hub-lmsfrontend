@@ -17,6 +17,9 @@ import {
 } from "@/lib/auth-api";
 import { useSessionSync } from "@/hooks/useSessionSync";
 
+/** How often the server is asked whether the account was signed in elsewhere. Every call costs server time. */
+const SESSION_CHECK_INTERVAL_MS = 2 * 60 * 1000;
+
 interface AuthContextType {
   user: UserSession | null;
   role: "ADMIN" | "STUDENT" | "INSTRUCTOR" | null;
@@ -128,6 +131,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let hiddenSince: number | null = null;
     let awayTimer: NodeJS.Timeout | null = null;
 
+    // Ask the server whether another browser took over the session, at most every
+    // SESSION_CHECK_INTERVAL_MS, and only while this tab is in use (in view or playing media)
+    let lastSessionCheck = 0;
+    const checkSessionIfDue = async () => {
+      if (document.visibilityState === "hidden" && !mediaActivity.isPlaying()) return;
+      if (Date.now() - lastSessionCheck < SESSION_CHECK_INTERVAL_MS) return;
+      lastSessionCheck = Date.now();
+      const sessionStatus = await checkSessionApi(roleRef.current || getActiveRole());
+      if (!sessionStatus.active && sessionStatus.reason === "concurrent_session") {
+        handleAutoLogout("concurrent_browser");
+      }
+    };
+
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
         // If media is actively playing, don't start the away countdown
@@ -154,15 +170,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           hiddenSince = null;
           if (elapsed >= SESSION_INACTIVITY_TIMEOUT_MS && !mediaActivity.isPlaying()) {
             handleAutoLogout("session_expired");
+            return;
           }
         }
+        void checkSessionIfDue();
       }
     };
 
     document.addEventListener("visibilitychange", onVisibilityChange);
 
-    // Periodic check (every 15s) for background away timeout & cross-browser heartbeat
-    const interval = setInterval(async () => {
+    // Every 15s: away timeout (in the browser only), and the session check when it is due
+    const interval = setInterval(() => {
       // 1. Check away timeout if tab is hidden
       if (document.visibilityState === "hidden") {
         if (!mediaActivity.isPlaying()) {
@@ -179,12 +197,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         hiddenSince = null;
       }
 
-      // 2. Cross-browser single session check via heartbeat
-      const activeRole = roleRef.current || getActiveRole();
-      const sessionStatus = await checkSessionApi(activeRole);
-      if (!sessionStatus.active && sessionStatus.reason === "concurrent_session") {
-        handleAutoLogout("concurrent_browser");
-      }
+      // 2. Cross-browser single session check
+      void checkSessionIfDue();
     }, 15 * 1000);
 
     return () => {
