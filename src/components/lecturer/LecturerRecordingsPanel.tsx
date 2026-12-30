@@ -3,14 +3,15 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Film, Plus, Trash2 } from "lucide-react";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
-import { apiRequest } from "@/services/api";
-import { RecordingUploader } from "@/components/recordings/RecordingUploader";
-import { deleteRecordingApi, fetchRecordingsApi, type RecordingItem } from "@/lib/recordings-api";
+import { RecordingUploader, type VideoUpload } from "@/components/recordings/RecordingUploader";
+import { SOURCE_LABEL } from "@/components/recordings/RecordingPreview";
+import { BAD_LINK_MESSAGE, ZOOM_MEETING_MESSAGE, readVideoLink } from "@/lib/video-links";
+import { createRecordingApi, deleteRecordingApi, fetchRecordingsApi, fetchYouTubeDetails, type RecordingItem } from "@/lib/recordings-api";
 
 const input =
   "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
 
-/** A lecturer's class recordings for one batch: list, add (video file or Vimeo link), remove */
+/** A lecturer's class recordings for one batch: list, add (video file, YouTube, Vimeo or Zoom link), remove */
 export function LecturerRecordingsPanel({
   batchId,
   modules,
@@ -72,17 +73,7 @@ export function LecturerRecordingsPanel({
                 <p className="truncate font-medium text-slate-800 dark:text-slate-100">{r.title}</p>
                 <p className="truncate text-xs text-slate-500">
                   {r.module_name} ·{" "}
-                  {r.stream_status === "READY"
-                    ? "Protected video"
-                    : r.stream_status === "PROCESSING" || r.stream_status === "UPLOADING"
-                      ? "Processing…"
-                      : r.stream_status === "FAILED"
-                        ? "Processing failed"
-                        : r.vimeo_video_id
-                          ? "Vimeo"
-                          : r.video_link_url
-                            ? "Link"
-                            : "Video"}
+                  {r.source ? SOURCE_LABEL[r.source] : "No video"}
                   {r.duration_label ? ` · ${r.duration_label}` : ""} ·{" "}
                   {new Date(r.uploaded_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}
                   {r.visibility === "HIDDEN" && " · hidden"}
@@ -140,30 +131,38 @@ function RecordingForm({
   const [moduleId, setModuleId] = useState<number | "">(modules[0]?.moduleId ?? "");
   const [source, setSource] = useState<"upload" | "link">("upload");
   const [link, setLink] = useState("");
+  const [upload, setUpload] = useState<VideoUpload | null>(null);
+  const found = readVideoLink(link);
   const [availableUntil, setAvailableUntil] = useState("");
   // The end of the chosen day, in the lecturer's time zone
   const deadlineAt = availableUntil ? new Date(`${availableUntil}T23:59:59`).toISOString() : undefined;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const saveLink = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!title.trim()) return setError("Enter a title.");
     if (!moduleId) return setError("Choose a module.");
-    if (!/^https:\/\/\S+$/i.test(link.trim())) return setError("Paste a full link starting with https://");
+    if (source === "upload") {
+      if (!upload) return setError("Choose the video file.");
+      if (!upload.video) return setError("The video is still uploading. Wait until it reaches 100%.");
+    } else if (!found) return setError(BAD_LINK_MESSAGE);
+    else if (found.kind === "ZOOM_MEETING") return setError(ZOOM_MEETING_MESSAGE);
     setSaving(true);
     try {
-      await apiRequest("/api/recordings", {
-        method: "POST",
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim() || undefined,
-          batch_id: batchId,
-          module_id: moduleId,
-          video_link_url: link.trim(),
-          deadline_at: deadlineAt ?? null,
-        }),
+      const details = source === "link" && found?.kind === "YOUTUBE" ? await fetchYouTubeDetails(link.trim()) : null;
+      if (details && !details.playable) {
+        setSaving(false);
+        return setError("YouTube will not play this video in the LMS. Set it to Unlisted and allow embedding on YouTube, then try again.");
+      }
+      await createRecordingApi({
+        title: title.trim(),
+        description: description.trim() || undefined,
+        batch_id: batchId,
+        module_id: moduleId,
+        ...(source === "upload" ? upload?.video ?? {} : { video_link_url: link.trim(), thumbnail_url: details?.thumbnailUrl ?? null }),
+        deadline_at: deadlineAt ?? null,
       });
       onDone();
     } catch (err) {
@@ -181,7 +180,7 @@ function RecordingForm({
   }
 
   return (
-    <form onSubmit={saveLink} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
+    <form onSubmit={save} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
       <label className="text-sm font-medium text-slate-700 sm:col-span-2 dark:text-slate-200">
         Title
         <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required placeholder="e.g. Week 3 class recording" />
@@ -203,7 +202,7 @@ function RecordingForm({
             <input type="radio" checked={source === "upload"} onChange={() => setSource("upload")} /> Upload a video
           </label>
           <label className="flex items-center gap-1.5 font-normal">
-            <input type="radio" checked={source === "link"} onChange={() => setSource("link")} /> Add a link
+            <input type="radio" checked={source === "link"} disabled={Boolean(upload)} onChange={() => setSource("link")} /> Paste a link
           </label>
         </div>
       </fieldset>
@@ -215,7 +214,7 @@ function RecordingForm({
         </span>
       </label>
       <p className="self-center rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-        Recordings are always watch-only: students stream them in the LMS and cannot download them.
+        Uploaded videos are watch-only: students stream them in the LMS and cannot download them.
       </p>
       <label className="text-sm font-medium text-slate-700 sm:col-span-2 dark:text-slate-200">
         Description (optional)
@@ -223,35 +222,27 @@ function RecordingForm({
       </label>
       {source === "upload" ? (
         <div className="sm:col-span-2">
-          <RecordingUploader
-            getMeta={() =>
-              !title.trim()
-                ? "Enter a title first."
-                : !moduleId
-                  ? "Choose a module first."
-                  : { title: title.trim(), description: description.trim() || undefined, batchId, moduleId: Number(moduleId), deadlineAt }
-            }
-            onDone={() => onDone()}
-          />
-          <p className="mt-2 text-xs text-slate-500">
-            Uploaded videos are encrypted for streaming: students can watch them in the LMS but download tools cannot save them.
-          </p>
+          <RecordingUploader value={upload} onChange={setUpload} saving={saving} />
         </div>
       ) : (
-        <>
-          <label className="text-sm font-medium text-slate-700 sm:col-span-2 dark:text-slate-200">
-            Link (Vimeo, YouTube or another video page)
-            <input className={input} placeholder="https://www.youtube.com/watch?v=… or https://vimeo.com/…" value={link} onChange={(e) => setLink(e.target.value)} />
-          </label>
-          <p className="text-xs text-slate-500 sm:col-span-2">Linked videos are played from that site and are not protected by the LMS.</p>
-          {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
-          <div className="flex justify-end sm:col-span-2">
-            <button type="submit" disabled={saving} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
-              {saving ? "Saving…" : "Add recording"}
-            </button>
-          </div>
-        </>
+        <label className="text-sm font-medium text-slate-700 sm:col-span-2 dark:text-slate-200">
+          Link (YouTube, Vimeo or a Zoom recording)
+          <input className={input} placeholder="https://www.youtube.com/watch?v=…" value={link} onChange={(e) => setLink(e.target.value)} />
+          <span className="mt-1 block text-xs font-normal text-slate-500">
+            YouTube and Vimeo videos play inside the LMS. Zoom recordings open on Zoom, where the LMS cannot protect them.
+          </span>
+        </label>
       )}
+      {error && (
+        <p className="text-sm text-red-600 sm:col-span-2" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end sm:col-span-2">
+        <button type="submit" disabled={saving} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+          {saving ? "Saving…" : "Add recording"}
+        </button>
+      </div>
     </form>
   );
 }

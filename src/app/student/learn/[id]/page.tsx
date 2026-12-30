@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import type Player from '@vimeo/player';
 import { vimeoEmbedUrl } from '@/lib/vimeo';
+import { YouTubePlayer, type TimeEvent } from '@/lib/youtube-player';
 import Hls from 'hls.js';
 import { authStorage } from '@/lib/auth-api';
 import { API_ORIGIN } from '@/services/api';
@@ -99,11 +100,13 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   // Video Player Controls state
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  // A Vimeo recording plays in a Vimeo embed that this page drives with the same custom controls (see the effect below)
-  const vimeoHostRef = useRef<HTMLDivElement | null>(null);
-  const vimeoRef = useRef<Player | null>(null);
+  // A Vimeo or YouTube recording plays in an embed that this page drives with the same custom controls (see the effects below)
+  const embedHostRef = useRef<HTMLDivElement | null>(null);
+  const embedRef = useRef<Player | YouTubePlayer | null>(null);
   const lastSavedSecRef = useRef<number>(-1);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  /** The recording whose YouTube video has begun; until then its thumbnail covers YouTube's own */
+  const [startedId, setStartedId] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
   const [volume, setVolume] = useState<number>(1);
@@ -166,7 +169,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     };
   }, []);
 
-  // Sync playback time & progress (shared by the file player and the Vimeo player)
+  // Sync playback time & progress (shared by the file, Vimeo and YouTube players)
   const applyTimeUpdate = (curr: number, mediaDuration: number) => {
     setCurrentTime(curr);
 
@@ -206,10 +209,10 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   // Toggle Play / Pause
   const togglePlay = () => {
-    const vimeo = vimeoRef.current;
-    if (vimeo) {
+    const embed = embedRef.current;
+    if (embed) {
       // the play / pause events keep isPlaying in step
-      (isPlaying ? vimeo.pause() : vimeo.play()).catch(console.error);
+      (isPlaying ? embed.pause() : embed.play()).catch(console.error);
       return;
     }
     if (!videoRef.current) return;
@@ -225,8 +228,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const targetTime = Number(e.target.value);
 
-    if (vimeoRef.current) {
-      vimeoRef.current.setCurrentTime(targetTime).catch(console.error);
+    if (embedRef.current) {
+      embedRef.current.setCurrentTime(targetTime).catch(console.error);
       setCurrentTime(targetTime);
       return;
     }
@@ -239,9 +242,9 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = Number(e.target.value);
     setVolume(val);
-    if (vimeoRef.current) {
-      vimeoRef.current.setVolume(val).catch(() => {});
-      vimeoRef.current.setMuted(val === 0).catch(() => {});
+    if (embedRef.current) {
+      embedRef.current.setVolume(val).catch(() => {});
+      embedRef.current.setMuted(val === 0).catch(() => {});
       setIsMuted(val === 0);
     } else if (videoRef.current) {
       videoRef.current.volume = val;
@@ -252,8 +255,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   const toggleMute = () => {
     const next = !isMuted;
-    if (vimeoRef.current) {
-      vimeoRef.current.setMuted(next).catch(() => {});
+    if (embedRef.current) {
+      embedRef.current.setMuted(next).catch(() => {});
     } else if (videoRef.current) {
       videoRef.current.muted = next;
     } else {
@@ -277,6 +280,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   // lets this page control it, so the same custom controls, watermark and progress saving apply as for a file.
   // The SDK reports through these refs so its listeners always call the latest handlers.
   const vimeoVideoId = data?.recording?.vimeo_video_id ?? null;
+  const youtubeVideoId = data?.recording?.youtube_video_id ?? null;
   const resumeAt = data?.recording?.watched_secs ?? 0;
   const streamUrl = data?.recording?.stream_url ?? null;
   const [streamError, setStreamError] = useState<string | null>(null);
@@ -287,6 +291,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   useEffect(() => {
     const video = videoRef.current;
     if (loading || !streamUrl || !video) return;
+    setStreamError(null);
     if (!Hls.isSupported()) {
       setStreamError('This browser cannot play protected videos. Please use an up-to-date Chrome, Edge, Firefox or Safari.');
       return;
@@ -312,16 +317,16 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     hls.attachMedia(video);
     return () => hls.destroy();
   }, [loading, streamUrl]);
-  const vimeoHandlersRef = useRef<{ onTime: (secs: number, total: number) => void; onEnded: () => void }>({
+  const embedHandlersRef = useRef<{ onTime: (secs: number, total: number) => void; onEnded: () => void }>({
     onTime: () => {},
     onEnded: () => {},
   });
   useEffect(() => {
-    vimeoHandlersRef.current = { onTime: applyTimeUpdate, onEnded: handleEnded };
+    embedHandlersRef.current = { onTime: applyTimeUpdate, onEnded: handleEnded };
   });
 
   useEffect(() => {
-    const host = vimeoHostRef.current;
+    const host = embedHostRef.current;
     if (loading || !vimeoVideoId || !host) return;
 
     let cancelled = false;
@@ -341,7 +346,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
         if (cancelled) return;
         const p = new VimeoPlayer(iframe);
         player = p;
-        vimeoRef.current = p;
+        embedRef.current = p;
 
         p.ready()
           .then(() => p.getDuration())
@@ -365,23 +370,72 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
         });
         p.on('timeupdate', (e) => {
           window.dispatchEvent(new CustomEvent('citech:media-playing'));
-          vimeoHandlersRef.current.onTime(e.seconds, e.duration);
+          embedHandlersRef.current.onTime(e.seconds, e.duration);
         });
         p.on('ended', () => {
           window.dispatchEvent(new CustomEvent('citech:media-paused'));
-          vimeoHandlersRef.current.onEnded();
+          embedHandlersRef.current.onEnded();
         });
       })
       .catch((err) => console.error('Failed to load the video player:', err));
 
     return () => {
       cancelled = true;
-      vimeoRef.current = null;
+      embedRef.current = null;
       window.dispatchEvent(new CustomEvent('citech:media-paused'));
       if (player) player.destroy().catch(() => {});
       iframe.remove();
     };
   }, [loading, vimeoVideoId, resumeAt]);
+
+  // A YouTube recording, driven by the same controls
+  useEffect(() => {
+    const host = embedHostRef.current;
+    if (loading || !youtubeVideoId || !host) return;
+    setStreamError(null);
+    let cancelled = false;
+    let startAt = 0;
+    const player = new YouTubePlayer(host, youtubeVideoId);
+    embedRef.current = player;
+    const announce = (state: 'playing' | 'paused') => window.dispatchEvent(new CustomEvent(`citech:media-${state}`));
+
+    player
+      .getDuration()
+      .then((total) => {
+        if (cancelled) return;
+        setDuration(total);
+        // YouTube starts playing when it is moved before the first play, so the place is kept until then
+        if (resumeAt > 0 && resumeAt < total - 5) startAt = resumeAt;
+      })
+      .catch((err) => !cancelled && setStreamError(err instanceof Error ? `${err.message}.` : 'This video could not be played.'));
+
+    player.on('play', () => {
+      setIsPlaying(true);
+      setStartedId(recordingId);
+      announce('playing');
+      if (startAt) {
+        void player.setCurrentTime(startAt);
+        startAt = 0;
+      }
+    });
+    player.on('pause', () => {
+      setIsPlaying(false);
+      announce('paused');
+    });
+    player.on('timeupdate', (e: TimeEvent) => {
+      announce('playing');
+      embedHandlersRef.current.onTime(e.seconds, e.duration);
+    });
+    player.on('ended', () => embedHandlersRef.current.onEnded());
+
+    return () => {
+      cancelled = true;
+      embedRef.current = null;
+      announce('paused');
+      void player.destroy();
+      host.replaceChildren();
+    };
+  }, [loading, youtubeVideoId, resumeAt, recordingId]);
 
   // Format Time Helper
   const formatTime = (secs: number) => {
@@ -450,7 +504,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   }
 
   const rec = data.recording;
-  const hasVideo = Boolean(vimeoVideoId || rec.file_url || rec.stream_url);
+  const hasVideo = Boolean(vimeoVideoId || youtubeVideoId || rec.file_url || rec.stream_url);
   const totalSecs = duration || rec.duration_secs || 0;
   const playedPct = totalSecs > 0 ? Math.min(100, Math.max(0, (currentTime / totalSecs) * 100)) : 0;
   const studentName = data.watermark?.student_name || user?.fullName || 'Student';
@@ -493,8 +547,13 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
               </p>
             )}
             <div className="flex items-center gap-xs mt-sm text-on-surface-variant/70 text-xs">
-              <span className="material-symbols-outlined text-sm text-primary">security</span>
-              <span>Protected content • Watermarked for security</span>
+              {/* YouTube, Zoom and other sites hold the video themselves, so the LMS cannot promise this for them */}
+              {(rec.source === 'FILE' || rec.source === 'VIMEO') && (
+                <>
+                  <span className="material-symbols-outlined text-sm text-primary">security</span>
+                  <span>Protected content • Watermarked for security</span>
+                </>
+              )}
             </div>
           </div>
 
@@ -532,10 +591,15 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
               </div>
             </div>
 
-            {vimeoVideoId ? (
+            {vimeoVideoId || youtubeVideoId ? (
               <>
-                {/* Vimeo's iframe is added here by the effect above */}
-                <div ref={vimeoHostRef} className="absolute inset-0" />
+                {/* The embed's iframe is added here by the effects above. YouTube prints the title and links along the
+                    top and bottom of its frame, so that frame is made taller than the box and those edges are cut off */}
+                <div ref={embedHostRef} className={youtubeVideoId ? 'absolute inset-x-0 -top-full h-[300%]' : 'absolute inset-0'} />
+                {youtubeVideoId && startedId !== recordingId && rec.thumbnail_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={rec.thumbnail_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                )}
                 {/* Covers the embed so it cannot be clicked or right-clicked directly; a click plays / pauses */}
                 <div
                   className="absolute inset-0 z-10 cursor-pointer"
@@ -544,25 +608,17 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                   aria-hidden="true"
                 />
               </>
-            ) : rec.youtube_video_id ? (
-              <iframe
-                className="absolute inset-0 h-full w-full border-0"
-                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(rec.youtube_video_id)}?rel=0&modestbranding=1`}
-                title={rec.title}
-                allow="encrypted-media; fullscreen"
-                allowFullScreen
-              />
             ) : rec.video_link_url ? (
               <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-slate-300 p-8 text-center">
                 <Video className="w-12 h-12 text-slate-500" />
-                <p className="text-sm font-medium">This recording is on another site.</p>
+                <p className="text-sm font-medium">{rec.source === 'ZOOM' ? 'This recording opens on Zoom.' : 'This recording opens on another site.'}</p>
                 <a
                   href={rec.video_link_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white"
                 >
-                  Open the video
+                  {rec.source === 'ZOOM' ? 'Watch on Zoom' : 'Open the video'}
                 </a>
               </div>
             ) : rec.stream_url || rec.file_url ? (
@@ -572,6 +628,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                 poster={rec.thumbnail_url || ''}
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
                 onEnded={handleEnded}
                 onContextMenu={(e) => e.preventDefault()}
                 controlsList="nodownload noremoteplayback noplaybackrate"
@@ -581,7 +639,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-slate-400 p-8">
                 <Video className="w-12 h-12 text-slate-600" />
-                <p className="text-sm font-medium">Video file is currently not uploaded or is processing.</p>
+                <p className="text-sm font-medium">This recording has no video yet.</p>
               </div>
             )}
 

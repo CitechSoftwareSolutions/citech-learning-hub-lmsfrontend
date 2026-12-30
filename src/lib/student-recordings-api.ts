@@ -51,7 +51,8 @@ export type SinglePlayerResponse = {
     vimeo_video_id?: string | null;
     /** Encrypted stream (uploaded videos): API path of the playlist, played with the viewer's token */
     stream_url?: string | null;
-    /** A recording added as a link to another site */
+    source?: 'VIMEO' | 'YOUTUBE' | 'FILE' | 'ZOOM' | 'LINK' | null;
+    /** A recording that opens on another site (Zoom or another link) */
     video_link_url?: string | null;
     youtube_video_id?: string | null;
     thumbnail_url?: string | null;
