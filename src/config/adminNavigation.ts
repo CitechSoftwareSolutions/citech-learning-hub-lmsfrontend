@@ -1,5 +1,5 @@
 import React from "react";
-import { BellRing, Package, Presentation, Radio, Wallet } from "lucide-react";
+import { BellRing, Package, Presentation, Radio, UserRoundX, Wallet } from "lucide-react";
 import {
   LayoutDashboardIcon,
   LayersIcon,
@@ -157,6 +157,13 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         label: "Bank Slips",
         href: "/admin/payment-slips",
         icon: ShieldCheckIcon,
+        section: "Finance",
+        isImplemented: true,
+      },
+      {
+        label: "Unpaid Registrations",
+        href: "/admin/unpaid-registrations",
+        icon: UserRoundX,
         section: "Finance",
         isImplemented: true,
       },
